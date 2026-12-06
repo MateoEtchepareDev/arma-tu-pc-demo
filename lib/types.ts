@@ -1,0 +1,120 @@
+export type Category =
+  | "cpu"
+  | "motherboard"
+  | "ram"
+  | "gpu"
+  | "storage"
+  | "cooler"
+  | "psu"
+  | "case";
+
+interface Base {
+  id: string;
+  brand: string;
+  name: string;
+  /** Price in ARS */
+  price: number;
+  /** Units available. 0 = out of stock */
+  stock: number;
+}
+
+export interface Cpu extends Base {
+  category: "cpu";
+  specs: {
+    socket: string;
+    cores: number;
+    threads: number;
+    boostGHz: number;
+    tdp: number;
+    /** Realistic peak package power, used for PSU sizing */
+    powerW: number;
+    igpu: boolean;
+    includesCooler: boolean;
+    memory: string[];
+  };
+}
+
+export interface Motherboard extends Base {
+  category: "motherboard";
+  specs: {
+    socket: string;
+    chipset: string;
+    formFactor: "ATX" | "mATX" | "ITX";
+    memoryType: string;
+    memorySlots: number;
+    m2Slots: number;
+    wifi: boolean;
+  };
+}
+
+export interface Ram extends Base {
+  category: "ram";
+  specs: { type: string; capacityGB: number; modules: string; speed: number; cl: number };
+}
+
+export interface Gpu extends Base {
+  category: "gpu";
+  specs: { chip: string; vramGB: number; lengthMm: number; tdp: number };
+}
+
+export interface Storage extends Base {
+  category: "storage";
+  specs: { kind: "NVMe" | "SATA SSD" | "HDD"; capacityGB: number; readMBs: number; iface: string };
+}
+
+export interface Cooler extends Base {
+  category: "cooler";
+  specs: {
+    kind: "Aire" | "AIO";
+    sockets: string[];
+    tdpRating: number;
+    heightMm?: number;
+    radiatorMm?: number;
+  };
+}
+
+export interface Psu extends Base {
+  category: "psu";
+  specs: { watts: number; rating: string; modular: boolean; formFactor: "ATX" | "SFX" };
+}
+
+export interface Case extends Base {
+  category: "case";
+  specs: {
+    boards: string[];
+    maxGpuMm: number;
+    maxCoolerMm: number;
+    maxRadiatorMm: number;
+    psu: string[];
+    fans: number;
+  };
+}
+
+export type Product = Cpu | Motherboard | Ram | Gpu | Storage | Cooler | Psu | Case;
+
+export interface StockFile {
+  updatedAt: string;
+  currency: string;
+  products: Product[];
+}
+
+/** Category -> selected product id */
+export type Build = Partial<Record<Category, string>>;
+
+export interface Selected {
+  cpu?: Cpu;
+  motherboard?: Motherboard;
+  ram?: Ram;
+  gpu?: Gpu;
+  storage?: Storage;
+  cooler?: Cooler;
+  psu?: Psu;
+  case?: Case;
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+  /** Part of the scripted example conversation (never sent to the model) */
+  demo?: boolean;
+}
