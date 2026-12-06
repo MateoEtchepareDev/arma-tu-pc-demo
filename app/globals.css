@@ -1733,9 +1733,11 @@ button:disabled {
   }
 
   .chat {
+    /* Reset the drawer's fixed inset first: "inset" also sets "top",
+       so it must come before "top" or sticky stops working. */
+    inset: auto;
     position: sticky;
     top: var(--topbar-h);
-    inset: auto;
     height: calc(100dvh - var(--topbar-h));
     border-left: 1px solid var(--line);
     transform: none;

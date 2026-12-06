@@ -178,7 +178,9 @@ export default function PcView({ selected, states, active, onSelect }: Props) {
                 </text>
               </g>
             ) : (
-              ghostLabel(BX + bw / 2, BY + bh / 2 + 70, "MOTHERBOARD")
+              <text className="ghost-label" x={BX + bw - 8} y={boardBottom - 6} textAnchor="end">
+                MOTHERBOARD
+              </text>
             )}
             {/* sockets & slots always visible as part of the board */}
             <rect className="socket" x={cx - 22} y={cy - 22} width="44" height="44" rx="3" />
