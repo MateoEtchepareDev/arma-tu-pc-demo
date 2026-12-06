@@ -156,7 +156,7 @@ function capacityHint(category: Category, s: Selected): string {
     const used = moduleCount(s.ram);
     return mb
       ? `Podés sumar varios kits: ${used} de ${mb.specs.memorySlots} slots ocupados.`
-      : "Podés sumar varios kits. Elegí la motherboard para ver cuántos slots tenés.";
+      : `Podés sumar varios kits: ${used} de 4 slots ocupados (hasta elegir la motherboard).`;
   }
   const nvme = s.storage.filter((d) => d.specs.kind === "NVMe").length;
   const sata = s.storage.length - nvme;

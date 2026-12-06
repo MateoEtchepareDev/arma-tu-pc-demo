@@ -167,8 +167,8 @@ function capacityIssues(s: Selected): Issue[] {
     out.push({
       level: "error",
       text: mb
-        ? `${mb.name} tiene ${slots} slots de RAM y elegiste ${modules} módulos`
-        : `Elegiste ${modules} módulos de RAM; las motherboards tienen hasta 4 slots`,
+        ? `No hay más lugar para RAM: ${mb.name} tiene ${slots} slots`
+        : "No hay más lugar para RAM: las motherboards tienen hasta 4 slots",
       cats: mb ? ["ram", "motherboard"] : ["ram"],
       ids: [...(mb ? [mb.id] : []), ...ids(s.ram)],
     });
@@ -189,14 +189,14 @@ function capacityIssues(s: Selected): Issue[] {
   if (mb && nvme.length > mb.specs.m2Slots)
     out.push({
       level: "error",
-      text: `${mb.name} tiene ${mb.specs.m2Slots} ranuras M.2 y elegiste ${nvme.length} discos NVMe`,
+      text: `No hay más lugar para discos NVMe: ${mb.name} tiene ${mb.specs.m2Slots} ranuras M.2`,
       cats: ["storage", "motherboard"],
       ids: [mb.id, ...ids(nvme)],
     });
   if (chassis && sata.length > chassis.specs.sataBays)
     out.push({
       level: "error",
-      text: `${chassis.name} tiene ${chassis.specs.sataBays} bahías para discos SATA y elegiste ${sata.length}`,
+      text: `No hay más lugar para discos SATA: ${chassis.name} tiene ${chassis.specs.sataBays} bahías`,
       cats: ["storage", "case"],
       ids: [chassis.id, ...ids(sata)],
     });
@@ -252,6 +252,42 @@ export function auditBuild(s: Selected): Issue[] {
       requirement: true,
     });
   return issues;
+}
+
+/**
+ * Single gate for every way of adding a product (list, chat chip, suggested build):
+ * returns why it can't be added, or null. Hard limits are enforced here, so an
+ * over-capacity or incompatible build can never be created in the first place.
+ */
+export function addBlockReason(p: Product, s: Selected): string | null {
+  if (p.stock === 0) return "Sin stock";
+  const inBuild = (s[p.category] as Product[]).filter((x) => x.id === p.id).length;
+  if (MULTI.has(p.category) && inBuild >= p.stock)
+    return p.stock === 1 ? "No hay más unidades: queda 1 en stock" : `No hay más unidades: quedan ${p.stock} en stock`;
+  return checkCandidate(p, s).blocked[0] ?? null;
+}
+
+/**
+ * Keep only what can legally be built from a list of ids: items are added one by
+ * one through `addBlockReason`, so anything over capacity, out of stock or
+ * incompatible with what came before is dropped. Used for stored builds and
+ * suggested builds from the advisor.
+ */
+export function sanitizeBuild(build: Build, byId: Map<string, Product>): { build: Build; dropped: Product[] } {
+  const out: Build = {};
+  const dropped: Product[] = [];
+  for (const cat of CATEGORY_ORDER) {
+    for (const id of build[cat] ?? []) {
+      const p = byId.get(id);
+      if (!p || p.category !== cat) continue;
+      if (addBlockReason(p, selectedFrom(out, byId))) {
+        dropped.push(p);
+        continue;
+      }
+      out[cat] = MULTI.has(cat) ? [...(out[cat] ?? []), id] : [id];
+    }
+  }
+  return { build: out, dropped };
 }
 
 /** Problems adding `p` would introduce. */

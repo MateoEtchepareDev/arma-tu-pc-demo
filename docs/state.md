@@ -10,6 +10,7 @@
 - Motor de compatibilidad: reglas de pares, capacidad (RAM, M.2, SATA), potencia y requisitos condicionales (GPU / cooler).
 - Opciones incompatibles ocultas, con motivo visible al mostrarlas.
 - Resumen con fotos, cantidades, problemas, faltantes y total; carrito habilitado solo con build completo y sin errores.
+- Límites bloqueados al agregar desde cualquier lugar (lista, chat, configuraciones sugeridas); builds guardados saneados al cargar.
 - Persistencia en `localStorage` (`arma-tu-pc:build:v2`, con validación de formato).
 
 ### Visual
@@ -30,6 +31,8 @@
 - `next build` y chequeo de TypeScript sin errores.
 - Recorridos en navegador headless: celular (390 px) y escritorio (1440 px), en ambos temas; build completo, build con conflictos (socket, DDR, fuente) y build excedido (RAM, M.2) con mensajes correctos y carrito deshabilitado.
 - `/api/chat` sin API key responde `503 AI disabled`.
+- Límites: "+" deshabilitado al llenar los slots; tarjetas del chat con "No entra" (M.2 llenas, socket distinto); build guardado con 6 módulos se recorta a 4; build guardado con CPU AM5 y motherboard AM4 descarta la motherboard.
+- Chat: no tapa el encabezado en ningún ancho; la página sigue desplazándose con el chat abierto en tablet y escritorio.
 
 ## Pendiente de verificar
 

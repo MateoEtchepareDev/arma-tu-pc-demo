@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { categoryLabel, formatPrice } from "@/lib/catalog";
-import { buildFromIds, CATEGORY_ORDER, grouped } from "@/lib/compat";
+import { auditBuild, buildFromIds, CATEGORY_ORDER, grouped, selectedFrom } from "@/lib/compat";
 import { DEMO_CONVERSATION, DEMO_REPLY } from "@/lib/demo-chat";
 import type { Build, ChatMessage, Product } from "@/lib/types";
 import ProductArt from "./ProductArt";
@@ -15,6 +15,8 @@ interface Props {
   byId: Map<string, Product>;
   onAdd: (id: string) => void;
   onApplyBuild: (ids: string[]) => void;
+  /** Why a product can't be added right now, or null. */
+  blockReason: (p: Product) => string | null;
 }
 
 const SUGGESTIONS = [
@@ -23,7 +25,7 @@ const SUGGESTIONS = [
   "¿Qué cambio para ganar más FPS?",
 ];
 
-export default function ChatPanel({ open, onClose, aiEnabled, build, byId, onAdd, onApplyBuild }: Props) {
+export default function ChatPanel({ open, onClose, aiEnabled, build, byId, onAdd, onApplyBuild, blockReason }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(DEMO_CONVERSATION);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -132,7 +134,14 @@ export default function ChatPanel({ open, onClose, aiEnabled, build, byId, onAdd
                   <i />
                 </span>
               ) : m.role === "assistant" ? (
-                <Rich text={m.content} byId={byId} build={build} onAdd={onAdd} onApplyBuild={onApplyBuild} />
+                <Rich
+                  text={m.content}
+                  byId={byId}
+                  build={build}
+                  onAdd={onAdd}
+                  onApplyBuild={onApplyBuild}
+                  blockReason={blockReason}
+                />
               ) : (
                 <p>{m.content}</p>
               )}
@@ -190,6 +199,7 @@ interface RichCtx {
   build: Build;
   onAdd: (id: string) => void;
   onApplyBuild: (ids: string[]) => void;
+  blockReason: (p: Product) => string | null;
 }
 
 function Rich({ text, ...ctx }: { text: string } & RichCtx) {
@@ -239,8 +249,9 @@ function inline(text: string, ctx: RichCtx): ReactNode[] {
   });
 }
 
-function ProductChip({ p, build, onAdd }: { p: Product } & RichCtx) {
+function ProductChip({ p, build, onAdd, blockReason }: { p: Product } & RichCtx) {
   const inBuild = (build[p.category] ?? []).includes(p.id);
+  const reason = p.stock > 0 && !inBuild ? blockReason(p) : null;
   return (
     <span className="pchip" data-out={p.stock === 0 || undefined}>
       <ProductArt p={p} className="pchip-art" />
@@ -253,6 +264,10 @@ function ProductChip({ p, build, onAdd }: { p: Product } & RichCtx) {
       ) : inBuild ? (
         <span className="pchip-status" data-ok>
           En tu build
+        </span>
+      ) : reason ? (
+        <span className="pchip-status" title={reason} aria-label={`No entra: ${reason}`}>
+          No entra
         </span>
       ) : (
         <button className="pchip-add" onClick={() => onAdd(p.id)} aria-label={`Agregar ${p.name} al build`}>
@@ -273,6 +288,7 @@ function BuildCard({ ids, byId, build, onApplyBuild }: { ids: string[] } & RichC
   );
   const total = items.reduce((s, { p, qty }) => s + p.price * qty, 0);
   const loaded = items.length > 0 && sameBuild(target, build);
+  const errors = auditBuild(selectedFrom(target, byId)).filter((i) => i.level === "error" && !i.requirement);
   return (
     <div className="build-card">
       <ul>
@@ -287,10 +303,17 @@ function BuildCard({ ids, byId, build, onApplyBuild }: { ids: string[] } & RichC
           </li>
         ))}
       </ul>
+      {errors.length > 0 && (
+        <ul className="build-card-issues">
+          {errors.map((i) => (
+            <li key={i.text}>{i.text}</li>
+          ))}
+        </ul>
+      )}
       <div className="build-card-foot">
         <span className="price">{formatPrice(total)}</span>
-        <button className="btn btn-sm" disabled={loaded} onClick={() => onApplyBuild(ids)}>
-          {loaded ? "Configuración cargada" : "Cargar esta configuración"}
+        <button className="btn btn-sm" disabled={loaded || errors.length > 0} onClick={() => onApplyBuild(ids)}>
+          {loaded ? "Configuración cargada" : errors.length ? "No se puede cargar" : "Cargar esta configuración"}
         </button>
       </div>
     </div>

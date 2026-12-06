@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, categoryLabel, formatPrice, indexProducts } from "@/lib/catalog";
 import {
+  addBlockReason,
   auditBuild,
   buildFromIds,
   buildTotal,
@@ -12,6 +13,7 @@ import {
   itemCount,
   missingRequired,
   MULTI,
+  sanitizeBuild,
   selectedFrom,
 } from "@/lib/compat";
 import type { Build, Category, Product } from "@/lib/types";
@@ -50,9 +52,16 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
   const [chatOpen, setChatOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    setBuild(readStoredBuild());
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    setBuild(sanitizeBuild(readStoredBuild(), byId).build);
     if (window.matchMedia("(min-width: 1280px)").matches) setChatOpen(true);
     setHydrated(true);
   }, []);
@@ -61,10 +70,19 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
     if (hydrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(build));
   }, [build, hydrated]);
 
-  // Lock page scroll while the chat is a full-screen sheet on small screens
+  // Lock page scroll only while the chat covers the page (phones).
+  // On tablets it is a side drawer and on desktop a docked column: the page must keep scrolling.
   useEffect(() => {
-    const small = window.matchMedia("(max-width: 1279px)").matches;
-    document.body.style.overflow = chatOpen && small ? "hidden" : "";
+    const phone = window.matchMedia("(max-width: 639px)");
+    const apply = () => {
+      document.body.style.overflow = chatOpen && phone.matches ? "hidden" : "";
+    };
+    apply();
+    phone.addEventListener("change", apply);
+    return () => {
+      phone.removeEventListener("change", apply);
+      document.body.style.overflow = "";
+    };
   }, [chatOpen]);
 
   const selected = useMemo(() => selectedFrom(build, byId), [build, byId]);
@@ -91,7 +109,13 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
     return out;
   }, [issues, selected]);
 
-  function addProduct(p: Product, advance = false) {
+  /** Every add goes through here. Returns false (and says why) when the product can't go in. */
+  function addProduct(p: Product, advance = false): boolean {
+    const reason = addBlockReason(p, selected);
+    if (reason) {
+      setToast(`No se puede agregar ${p.name}: ${reason}`);
+      return false;
+    }
     const cur = build[p.category] ?? [];
     const next: Build = { ...build, [p.category]: MULTI.has(p.category) ? [...cur, p.id] : [p.id] };
     setBuild(next);
@@ -102,6 +126,7 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
       const nextEmpty = after.find((c) => !next[c]?.length);
       if (nextEmpty) setActive(nextEmpty);
     }
+    return true;
   }
 
   function removeOne(p: Product) {
@@ -122,14 +147,18 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
   function addFromChat(id: string) {
     const p = byId.get(id);
     if (!p) return;
-    addProduct(p);
-    setActive(p.category);
+    if (addProduct(p)) setActive(p.category);
   }
 
   function applyBuild(ids: string[]) {
-    setBuild(buildFromIds(ids, byId));
+    const { build: clean, dropped } = sanitizeBuild(buildFromIds(ids, byId), byId);
+    setBuild(clean);
     setNotice(null);
+    if (dropped.length)
+      setToast(`No se cargó ${dropped.map((p) => p.name).join(", ")}: no entra en la configuración.`);
   }
+
+  const blockReason = (p: Product) => addBlockReason(p, selected);
 
   const stamp = new Date(updatedAt).toLocaleString("es-AR", {
     day: "2-digit",
@@ -156,15 +185,18 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
         </div>
         <p className="stamp">Stock al {stamp}</p>
         <ThemeToggle />
-        <button className="btn btn-chat" onClick={() => setChatOpen((o) => !o)} aria-expanded={chatOpen}>
+        <button
+          className="btn btn-chat"
+          onClick={() => setChatOpen((o) => !o)}
+          aria-expanded={chatOpen}
+          aria-label={chatOpen ? "Ocultar experto" : "Consultar al experto"}
+        >
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path
-              d="M4 5h16v11H9l-5 4z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
+            {chatOpen ? (
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            ) : (
+              <path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            )}
           </svg>
           <span>{chatOpen ? "Ocultar experto" : "Consultar al experto"}</span>
         </button>
@@ -327,8 +359,15 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
           byId={byId}
           onAdd={addFromChat}
           onApplyBuild={applyBuild}
+          blockReason={blockReason}
         />
       </div>
+
+      {toast && (
+        <p className="toast" role="alert">
+          {toast}
+        </p>
+      )}
 
       {/* Mobile: total always in reach */}
       <div className="mobile-bar">

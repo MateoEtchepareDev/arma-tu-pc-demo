@@ -42,7 +42,7 @@
    - Discos NVMe ≤ ranuras M.2 de la motherboard.
    - Discos SATA ≤ bahías del gabinete.
 
-5. Las opciones incompatibles se ocultan por defecto. Al mostrarlas, cada una explica el motivo.
+5. Los límites se **bloquean al agregar**, no se informan después: no existe un build que supere la capacidad o combine piezas incompatibles. Las opciones que no entran se ocultan por defecto; al mostrarlas, cada una explica el motivo. Esto vale para la lista, las tarjetas del chat, las configuraciones sugeridas y los builds guardados.
 
 6. Requisitos condicionales: la placa de video es obligatoria si el procesador no tiene video integrado; el cooler es obligatorio si el procesador no incluye cooler de caja.
 
@@ -151,6 +151,8 @@ data/
 - `checkCandidate(producto, selected)` responde "¿qué problemas introduce agregar este producto?": audita el build hipotético con el producto agregado (o reemplazado) y se queda con los problemas que lo mencionan. Una sola fuente de verdad para la lista de productos, la vista previa y el resumen.
 - Las reglas de pares (`PAIR_RULES`) se declaran una vez: `{ a: "gpu", b: "case", level: "error", test }`. Se evalúan para cada combinación de piezas, así que funcionan igual con piezas múltiples.
 - Las reglas de capacidad (RAM, M.2, SATA) y de potencia se evalúan sobre el build completo.
+- `addBlockReason(producto, selected)` es la **única puerta** para agregar: stock disponible + `checkCandidate`. La usan la lista, las tarjetas del chat y `addProduct`; si devuelve un motivo, la acción se rechaza y se muestra el motivo.
+- `sanitizeBuild(build)` reconstruye un build agregando pieza por pieza a través de esa puerta y descarta lo que no entra. Se aplica al leer `localStorage` y al cargar una configuración sugerida.
 
 ### Modelo de datos
 
@@ -358,9 +360,10 @@ En modo demo (sin API key) el cliente no llama al servidor: responde con un mens
 
 ## 4. Cargar una configuración sugerida
 
-1. El cliente toca "Cargar esta configuración" en una tarjeta de build del chat.
-2. `buildFromIds` agrupa los ids por categoría (descarta los sin stock) y reemplaza el build.
-3. Se repite el paso 2.4 del ciclo anterior: auditoría, dibujo, resumen.
+1. La tarjeta audita la propuesta por sí sola: si tiene incompatibilidades, las lista y el botón queda deshabilitado ("No se puede cargar").
+2. El cliente toca "Cargar esta configuración".
+3. `buildFromIds` agrupa los ids por categoría y `sanitizeBuild` descarta lo que no entre (sin stock, sobre capacidad); si se descartó algo, se avisa.
+4. Se repite el paso 2.4 del ciclo anterior: auditoría, dibujo, resumen.
 
 ### Casos de uso
 
@@ -376,7 +379,7 @@ El cliente eligió un gabinete compacto y quiere una placa de video grande que n
 
 ### CU3 - Sumar memoria y almacenamiento
 
-El cliente agrega un segundo kit de RAM con el botón "+" y un disco HDD para archivos. El resumen muestra "2× Flare X5 32 GB" y los slots ocupados ("4 de 4 slots"). Si intenta superar los slots de la motherboard o las bahías del gabinete, el "+" se deshabilita con el motivo.
+El cliente agrega un segundo kit de RAM con el botón "+" y un disco HDD para archivos. El resumen muestra "2× Flare X5 32 GB" y los slots ocupados ("4 de 4 slots"). Al llegar al límite de slots, ranuras M.2 o bahías, el "+" se deshabilita ("No hay más lugar para RAM: … tiene 4 slots") y las tarjetas del chat muestran "No entra": nunca se llega a un build excedido.
 
 ### CU4 - Pedir una recomendación al experto
 

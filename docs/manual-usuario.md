@@ -34,7 +34,7 @@ No es obligatorio:
 - En **Memoria RAM** y **Almacenamiento** podés sumar más de un producto.
 - Una vez agregado, usá **−** y **+** para cambiar la cantidad.
 - Arriba de la lista se indica cuánto lugar queda: slots de RAM, ranuras M.2 y bahías SATA.
-- El **+** se deshabilita cuando no hay más lugar o no hay más unidades en stock. Pasá el mouse por encima para ver el motivo.
+- El **+** se deshabilita cuando no hay más lugar o no hay más unidades en stock. Pasá el mouse por encima para ver el motivo. El sistema nunca te deja superar el límite.
 - Conviene usar un solo kit de RAM: mezclar kits distintos puede bajar la velocidad.
 
 ## 4. Opciones que no aparecen
@@ -49,7 +49,7 @@ No es obligatorio:
 - Al abrirlo ves una **conversación de ejemplo**.
 - Preguntá en lenguaje natural: uso que le vas a dar, presupuesto, juegos, resolución, dudas de compatibilidad. También podés tocar una de las sugerencias.
 - El experto ve tu build actual y el stock de la tienda:
-  - cada producto que menciona tiene su botón **Agregar**;
+  - cada producto que menciona tiene su botón **Agregar**; si dice **No entra**, pasá el mouse por encima para ver el motivo (no es compatible con tu build o no hay más lugar);
   - si propone una PC completa, tocá **Cargar esta configuración** para reemplazar tu build por la propuesta.
 - **Nueva consulta** borra la conversación (no borra tu build).
 

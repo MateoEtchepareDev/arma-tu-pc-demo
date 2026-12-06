@@ -77,8 +77,8 @@ El prompt del sistema obliga al modelo a referenciar productos **solo por id**. 
 
 | Sintaxis | Se muestra como |
 | --- | --- |
-| `[[cpu-r5-7600]]` | Tarjeta de producto en línea: foto, nombre, precio y "Agregar" / "En tu build" / "Sin stock". Un id desconocido se muestra como código. |
-| `[[build:id1,id2,…]]` (en una línea sola) | Tarjeta de configuración: piezas con foto, total y botón "Cargar esta configuración". Los ids repetidos de RAM/almacenamiento cuentan como varias unidades; los productos sin stock se descartan. |
+| `[[cpu-r5-7600]]` | Tarjeta de producto en línea: foto, nombre, precio y "Agregar" / "En tu build" / "Sin stock" / "No entra" (con el motivo al pasar el mouse, si no es compatible con el build o no hay más lugar). Un id desconocido se muestra como código. |
+| `[[build:id1,id2,…]]` (en una línea sola) | Tarjeta de configuración: piezas con foto, total y botón "Cargar esta configuración". Los ids repetidos de RAM/almacenamiento cuentan como varias unidades. Si la propuesta tiene incompatibilidades, se listan y el botón queda deshabilitado; al cargar, lo que no entre (sin stock, sobre capacidad) se descarta y se avisa. |
 | `**texto**` | Negrita. |
 | Líneas que empiezan con `- `, `* ` o `• ` | Lista. |
 
