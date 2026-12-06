@@ -84,6 +84,7 @@ export function specChips(p: Product, detailed = false): string[] {
         `GPU ≤ ${s.maxGpuMm} mm`,
         `Cooler ≤ ${s.maxCoolerMm} mm`,
         `Radiador ≤ ${s.maxRadiatorMm} mm`,
+        `${s.sataBays} bahías SATA`,
       );
       if (detailed) out.push(`fuente ${s.psu.join("/")}`);
       break;

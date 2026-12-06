@@ -16,6 +16,8 @@ interface Base {
   price: number;
   /** Units available. 0 = out of stock */
   stock: number;
+  /** Optional photo URL (absolute, or a path under /public). Falls back to an illustrated render. */
+  image?: string;
 }
 
 export interface Cpu extends Base {
@@ -87,6 +89,7 @@ export interface Case extends Base {
     maxRadiatorMm: number;
     psu: string[];
     fans: number;
+    sataBays: number;
   };
 }
 
@@ -98,19 +101,26 @@ export interface StockFile {
   products: Product[];
 }
 
-/** Category -> selected product id */
-export type Build = Partial<Record<Category, string>>;
-
-export interface Selected {
-  cpu?: Cpu;
-  motherboard?: Motherboard;
-  ram?: Ram;
-  gpu?: Gpu;
-  storage?: Storage;
-  cooler?: Cooler;
-  psu?: Psu;
-  case?: Case;
+export interface ByCategory {
+  cpu: Cpu;
+  motherboard: Motherboard;
+  ram: Ram;
+  gpu: Gpu;
+  storage: Storage;
+  cooler: Cooler;
+  psu: Psu;
+  case: Case;
 }
+
+/**
+ * Category -> selected product ids. Every slot is a list so RAM and storage
+ * can hold several items (repeated ids = several units of the same product);
+ * single-slot categories hold at most one id.
+ */
+export type Build = Partial<Record<Category, string[]>>;
+
+/** Resolved products for a build. Always has every key (empty array = not chosen). */
+export type Selected = { [K in Category]: ByCategory[K][] };
 
 export interface ChatMessage {
   role: "user" | "assistant";

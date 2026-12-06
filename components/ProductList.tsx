@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { CATEGORIES, formatPrice, specChips } from "@/lib/catalog";
-import { checkCandidate } from "@/lib/compat";
+import { checkCandidate, moduleCount, MULTI, one } from "@/lib/compat";
 import type { Category, Product, Selected } from "@/lib/types";
+import ProductArt from "./ProductArt";
 
 type Sort = "price-asc" | "price-desc";
 
@@ -11,38 +12,41 @@ interface Props {
   category: Category;
   products: Product[];
   selected: Selected;
-  onChoose: (p: Product) => void;
-  onRemove: (c: Category) => void;
+  onAdd: (p: Product) => void;
+  onRemoveOne: (p: Product) => void;
 }
 
-export default function ProductList({ category, products, selected, onChoose, onRemove }: Props) {
+export default function ProductList({ category, products, selected, onAdd, onRemoveOne }: Props) {
   const [sort, setSort] = useState<Sort>("price-asc");
   const [showAll, setShowAll] = useState(false);
   const meta = CATEGORIES.find((c) => c.id === category)!;
-  const current = selected[category];
+  const multi = MULTI.has(category);
+  const chosen = selected[category] as Product[];
+  const qtyOf = (id: string) => chosen.filter((p) => p.id === id).length;
 
   const rows = useMemo(() => {
     const list = products
       .filter((p) => p.category === category)
       .map((p) => ({ p, ...checkCandidate(p, selected) }))
       .sort((a, b) => (sort === "price-asc" ? a.p.price - b.p.price : b.p.price - a.p.price));
-    // Out of stock always last
     return [...list.filter((r) => r.p.stock > 0), ...list.filter((r) => r.p.stock === 0)];
   }, [products, category, selected, sort]);
 
-  const hidden = rows.filter((r) => r.blocked.length && r.p.id !== current?.id).length;
-  const visible = showAll ? rows : rows.filter((r) => !r.blocked.length || r.p.id === current?.id);
+  const isVisible = (r: (typeof rows)[number]) => showAll || !r.blocked.length || qtyOf(r.p.id) > 0;
+  const hidden = rows.filter((r) => !isVisible(r)).length;
+  const visible = rows.filter(isVisible);
 
   return (
     <section className="parts-list" aria-labelledby="parts-title">
       <div className="parts-toolbar">
-        <div>
+        <div className="parts-heading">
           <p className="eyebrow">{meta.code}</p>
           <h2 id="parts-title">{meta.label}</h2>
+          {multi && <p className="parts-hint">{capacityHint(category, selected)}</p>}
         </div>
         <div className="toolbar-controls">
           <label className="field">
-            <span>Ordenar</span>
+            <span className="sr-only">Ordenar</span>
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
               <option value="price-asc">Menor precio</option>
               <option value="price-desc">Mayor precio</option>
@@ -55,19 +59,18 @@ export default function ProductList({ category, products, selected, onChoose, on
         </div>
       </div>
 
-      {hidden > 0 && !showAll && (
+      {hidden > 0 && (
         <p className="parts-note">
-          {hidden === 1 ? "Ocultamos 1 opción incompatible" : `Ocultamos ${hidden} opciones incompatibles`} con tu
-          build.{" "}
+          {hidden === 1 ? "Ocultamos 1 opción" : `Ocultamos ${hidden} opciones`} que no entran en tu build.{" "}
           <button className="link" onClick={() => setShowAll(true)}>
-            Mostrarlas
+            Ver por qué
           </button>
         </p>
       )}
 
       {visible.length === 0 ? (
         <div className="parts-empty">
-          <p>Ninguna opción en stock es compatible con lo que elegiste.</p>
+          <p>Ninguna opción en stock entra en tu build tal como está.</p>
           <button className="btn btn-ghost" onClick={() => setShowAll(true)}>
             Ver todas y por qué no entran
           </button>
@@ -75,50 +78,68 @@ export default function ProductList({ category, products, selected, onChoose, on
       ) : (
         <ul className="parts-grid">
           {visible.map(({ p, blocked, warnings }) => {
-            const isCurrent = current?.id === p.id;
+            const qty = qtyOf(p.id);
             const out = p.stock === 0;
-            const state = isCurrent ? "current" : out ? "out" : blocked.length ? "blocked" : "ok";
+            const noMoreStock = qty >= p.stock;
+            const state = qty ? "current" : out ? "out" : blocked.length ? "blocked" : "ok";
             return (
               <li key={p.id} className="part" data-state={state}>
-                <div className="part-head">
-                  <span className="part-brand">{p.brand}</span>
-                  <StockBadge stock={p.stock} />
+                <div className="part-art">
+                  <ProductArt p={p} />
+                  {qty > 0 && <span className="part-badge">{multi && qty > 1 ? `${qty}× en tu PC` : "En tu PC"}</span>}
                 </div>
-                <h3 className="part-name">{p.name}</h3>
-                <ul className="chips">
-                  {specChips(p).map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
-                {(blocked.length > 0 || warnings.length > 0) && (
-                  <ul className="part-issues">
-                    {blocked.map((t) => (
-                      <li key={t} data-level="error">
-                        {t}
-                      </li>
-                    ))}
-                    {warnings.map((t) => (
-                      <li key={t} data-level="warn">
-                        {t}
-                      </li>
+                <div className="part-body">
+                  <div className="part-head">
+                    <span className="part-brand">{p.brand}</span>
+                    <StockBadge stock={p.stock} />
+                  </div>
+                  <h3 className="part-name">{p.name}</h3>
+                  <ul className="chips">
+                    {specChips(p).map((c) => (
+                      <li key={c}>{c}</li>
                     ))}
                   </ul>
-                )}
-                <div className="part-foot">
-                  <span className="price">{formatPrice(p.price)}</span>
-                  {isCurrent ? (
-                    <button className="btn btn-ghost btn-sm" onClick={() => onRemove(category)}>
-                      Quitar
-                    </button>
-                  ) : (
-                    <button
-                      className="btn btn-sm"
-                      disabled={out || blocked.length > 0}
-                      onClick={() => onChoose(p)}
-                    >
-                      {out ? "Sin stock" : current ? "Reemplazar" : "Agregar"}
-                    </button>
+                  {(blocked.length > 0 || warnings.length > 0) && (
+                    <ul className="part-issues">
+                      {(qty && !multi ? [] : blocked).map((t) => (
+                        <li key={t} data-level="error">
+                          {t}
+                        </li>
+                      ))}
+                      {warnings.map((t) => (
+                        <li key={t} data-level="warn">
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
                   )}
+                  <div className="part-foot">
+                    <span className="price">{formatPrice(p.price)}</span>
+                    {multi && qty > 0 ? (
+                      <div className="stepper" role="group" aria-label={`Cantidad de ${p.name}`}>
+                        <button onClick={() => onRemoveOne(p)} aria-label={`Quitar una unidad de ${p.name}`}>
+                          −
+                        </button>
+                        <output aria-live="polite">{qty}</output>
+                        <button
+                          onClick={() => onAdd(p)}
+                          disabled={noMoreStock || blocked.length > 0}
+                          aria-label={`Sumar otra unidad de ${p.name}`}
+                          title={noMoreStock ? "No hay más unidades en stock" : blocked[0]}
+                        >
+                          +
+                        </button>
+                      </div>
+                    ) : qty > 0 ? (
+                      <button className="btn btn-ghost btn-sm" onClick={() => onRemoveOne(p)}>
+                        Quitar
+                      </button>
+                    ) : (
+                      <button className="btn btn-sm" disabled={out || blocked.length > 0} onClick={() => onAdd(p)}>
+                        {out ? "Sin stock" : !multi && chosen.length ? "Reemplazar" : "Agregar"}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </li>
             );
@@ -127,6 +148,24 @@ export default function ProductList({ category, products, selected, onChoose, on
       )}
     </section>
   );
+}
+
+function capacityHint(category: Category, s: Selected): string {
+  const mb = one(s, "motherboard");
+  if (category === "ram") {
+    const used = moduleCount(s.ram);
+    return mb
+      ? `Podés sumar varios kits: ${used} de ${mb.specs.memorySlots} slots ocupados.`
+      : "Podés sumar varios kits. Elegí la motherboard para ver cuántos slots tenés.";
+  }
+  const nvme = s.storage.filter((d) => d.specs.kind === "NVMe").length;
+  const sata = s.storage.length - nvme;
+  const chassis = one(s, "case");
+  const parts = [
+    mb ? `${nvme} de ${mb.specs.m2Slots} ranuras M.2` : null,
+    chassis ? `${sata} de ${chassis.specs.sataBays} bahías SATA` : null,
+  ].filter(Boolean);
+  return parts.length ? `Podés sumar varios discos: ${parts.join(" · ")}.` : "Podés sumar varios discos.";
 }
 
 function StockBadge({ stock }: { stock: number }) {

@@ -1,0 +1,63 @@
+# Estado del proyecto
+
+Última actualización: 2026-12-06.
+
+## Implementado y funcionando
+
+### Configurador
+- Selección por categoría con avance automático a la siguiente vacía.
+- RAM y almacenamiento múltiples con selector de cantidad, límite por stock y por capacidad.
+- Motor de compatibilidad: reglas de pares, capacidad (RAM, M.2, SATA), potencia y requisitos condicionales (GPU / cooler).
+- Opciones incompatibles ocultas, con motivo visible al mostrarlas.
+- Resumen con fotos, cantidades, problemas, faltantes y total; carrito habilitado solo con build completo y sin errores.
+- Persistencia en `localStorage` (`arma-tu-pc:build:v2`, con validación de formato).
+
+### Visual
+- Vista lateral del gabinete con piezas a escala, estados (correcto / advertencia / error) y piezas tocables por mouse, toque y teclado.
+- Vista esquema de la motherboard.
+- Renders ilustrados por producto, derivados de las specs; soporte de foto real con el campo `image`.
+- Tema claro / oscuro con preferencia del sistema, selector manual y sin parpadeo al cargar.
+- Mobile-first: columna única, pestañas deslizables, tarjetas compactas, barra inferior fija, chat a pantalla completa; panel lateral en tablet; tres columnas en escritorio.
+
+### Asesor
+- Conversación de ejemplo con productos reales del stock.
+- Modo en vivo vía OpenRouter (stream), con stock y build auditado en el prompt.
+- Tarjetas de producto y de configuración cargable dentro del chat.
+- Entrada saneada en el servidor; API key nunca expuesta al cliente.
+
+## Verificado
+
+- `next build` y chequeo de TypeScript sin errores.
+- Recorridos en navegador headless: celular (390 px) y escritorio (1440 px), en ambos temas; build completo, build con conflictos (socket, DDR, fuente) y build excedido (RAM, M.2) con mensajes correctos y carrito deshabilitado.
+- `/api/chat` sin API key responde `503 AI disabled`.
+
+## Pendiente de verificar
+
+- **Modo en vivo del asesor con una API key real**: el código está completo pero no se probó contra OpenRouter en este entorno.
+
+## Limitaciones conocidas
+
+- El dibujo del gabinete tiene una única silueta (torre media); los gabinetes ITX compactos se dibujan con la misma forma.
+- La segunda ranura M.2 de las motherboards ITX queda detrás de la placa de video y no se dibuja (el disco sí cuenta en el resumen y en las reglas).
+- El consumo es una estimación simple (CPU + GPU + base + extras), no un cálculo por componente.
+- Los precios del stock de ejemplo son ilustrativos.
+- Sin rate limiting en `/api/chat`: con una key pública, cualquiera podría consumir el cupo gratuito.
+
+## Roadmap
+
+### Para una tienda real
+- Reemplazar `data/stock.json` por la API o una sincronización del sistema de stock de la tienda.
+- Conectar "Agregar build al carrito" al carrito real con los ids seleccionados.
+- Fotos reales en el campo `image`.
+- Rate limiting por IP en `/api/chat` (Upstash / Vercel KV) y registro de consultas.
+
+### Producto
+- Compartir un build por link (`SavedBuild` con código corto).
+- Comparar dos configuraciones lado a lado.
+- Estimación de rendimiento por juego/resolución.
+- Más reglas: soporte de BIOS para CPUs nuevos, espacio para RAM alta bajo coolers de aire, conectores de la fuente (12V-2x6).
+- Siluetas de gabinete por formato (ITX, mid tower, full tower).
+
+### Asesor
+- Tool calling en lugar de stock completo en el prompt, para catálogos grandes.
+- Modelo fijo pago para demos con latencia estable.

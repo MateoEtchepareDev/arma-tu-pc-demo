@@ -1,9 +1,11 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { categoryLabel, CATEGORIES, formatPrice } from "@/lib/catalog";
+import { categoryLabel, formatPrice } from "@/lib/catalog";
+import { buildFromIds, CATEGORY_ORDER, grouped } from "@/lib/compat";
 import { DEMO_CONVERSATION, DEMO_REPLY } from "@/lib/demo-chat";
 import type { Build, ChatMessage, Product } from "@/lib/types";
+import ProductArt from "./ProductArt";
 
 interface Props {
   open: boolean;
@@ -238,9 +240,10 @@ function inline(text: string, ctx: RichCtx): ReactNode[] {
 }
 
 function ProductChip({ p, build, onAdd }: { p: Product } & RichCtx) {
-  const inBuild = build[p.category] === p.id;
+  const inBuild = (build[p.category] ?? []).includes(p.id);
   return (
     <span className="pchip" data-out={p.stock === 0 || undefined}>
+      <ProductArt p={p} className="pchip-art" />
       <span className="pchip-name">
         {p.brand} {p.name}
       </span>
@@ -260,33 +263,33 @@ function ProductChip({ p, build, onAdd }: { p: Product } & RichCtx) {
   );
 }
 
+const sameBuild = (a: Build, b: Build) =>
+  CATEGORY_ORDER.every((c) => [...(a[c] ?? [])].sort().join() === [...(b[c] ?? [])].sort().join());
+
 function BuildCard({ ids, byId, build, onApplyBuild }: { ids: string[] } & RichCtx) {
-  const items = ids.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p));
-  items.sort(
-    (a, b) => CATEGORIES.findIndex((c) => c.id === a.category) - CATEGORIES.findIndex((c) => c.id === b.category),
+  const target = buildFromIds(ids, byId);
+  const items = CATEGORY_ORDER.flatMap((c) =>
+    grouped((target[c] ?? []).map((id) => byId.get(id)!).filter(Boolean)),
   );
-  const total = items.reduce((s, p) => s + p.price, 0);
-  const loaded =
-    items.length > 0 &&
-    items.every((p) => build[p.category] === p.id) &&
-    Object.values(build).filter(Boolean).length === items.length;
+  const total = items.reduce((s, { p, qty }) => s + p.price * qty, 0);
+  const loaded = items.length > 0 && sameBuild(target, build);
   return (
     <div className="build-card">
       <ul>
-        {items.map((p) => (
+        {items.map(({ p, qty }) => (
           <li key={p.id}>
+            <ProductArt p={p} className="build-card-art" />
             <span>{categoryLabel(p.category)}</span>
-            <span>{p.name}</span>
+            <span>
+              {qty > 1 ? `${qty}× ` : ""}
+              {p.name}
+            </span>
           </li>
         ))}
       </ul>
       <div className="build-card-foot">
         <span className="price">{formatPrice(total)}</span>
-        <button
-          className="btn btn-sm"
-          disabled={loaded}
-          onClick={() => onApplyBuild(items.map((p) => p.id))}
-        >
+        <button className="btn btn-sm" disabled={loaded} onClick={() => onApplyBuild(ids)}>
           {loaded ? "Configuración cargada" : "Cargar esta configuración"}
         </button>
       </div>

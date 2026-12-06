@@ -1,31 +1,91 @@
-import type { Build, Category, Product, Selected } from "./types";
+import type { Build, ByCategory, Category, Product, Selected } from "./types";
 
 /**
- * Compatibility engine. Every rule relates two categories and is evaluated
- * both when listing candidates (is this product OK with what's already
- * chosen?) and when auditing the whole build — one source of truth.
+ * Compatibility engine.
+ *
+ * `auditBuild(selected)` lists every problem in a build. Each issue records
+ * the product ids involved, so "would adding X cause a problem?" is simply:
+ * audit the hypothetical build with X added, keep the issues that mention X.
+ * One source of truth for the product list, the preview and the checklist.
  */
 
+export const CATEGORY_ORDER: Category[] = [
+  "cpu",
+  "motherboard",
+  "ram",
+  "gpu",
+  "storage",
+  "cooler",
+  "psu",
+  "case",
+];
+
+/** Categories that accept more than one item. */
+export const MULTI = new Set<Category>(["ram", "storage"]);
+
+export const emptySelected = (): Selected => ({
+  cpu: [],
+  motherboard: [],
+  ram: [],
+  gpu: [],
+  storage: [],
+  cooler: [],
+  psu: [],
+  case: [],
+});
+
 export function selectedFrom(build: Build, byId: Map<string, Product>): Selected {
-  const s: Record<string, Product> = {};
-  for (const [cat, id] of Object.entries(build)) {
-    const p = id ? byId.get(id) : undefined;
-    if (p && p.category === cat) s[cat] = p;
+  const s = emptySelected();
+  for (const cat of CATEGORY_ORDER) {
+    const list = s[cat] as Product[];
+    for (const id of build[cat] ?? []) {
+      const p = byId.get(id);
+      if (!p || p.category !== cat) continue;
+      if (MULTI.has(cat)) list.push(p);
+      else list.splice(0, list.length, p);
+    }
   }
-  return s as Selected;
+  return s;
 }
 
-const BASE_DRAW_W = 75; // motherboard, RAM, storage, fans
+export const one = <K extends Category>(s: Selected, k: K): ByCategory[K] | undefined =>
+  s[k][0] as ByCategory[K] | undefined;
+
+/** Hypothetical selection with `p` added (multi) or swapped in (single). */
+export function withProduct(s: Selected, p: Product): Selected {
+  const next = { ...s } as Record<Category, Product[]>;
+  next[p.category] = MULTI.has(p.category) ? [...s[p.category], p] : [p];
+  return next as Selected;
+}
+
+export const moduleCount = (ram: Selected["ram"]) =>
+  ram.reduce((n, r) => n + (parseInt(r.specs.modules, 10) || 1), 0);
+
+const BASE_DRAW_W = 75; // motherboard, one RAM kit, one drive, fans
+const EXTRA_ITEM_W = 5; // each extra RAM kit or drive
 
 export function estimatePower(s: Selected) {
-  if (!s.cpu && !s.gpu) return { draw: 0, recommended: 0 };
-  const draw = BASE_DRAW_W + (s.cpu?.specs.powerW ?? 0) + (s.gpu?.specs.tdp ?? 0);
+  const cpu = one(s, "cpu");
+  const gpu = one(s, "gpu");
+  if (!cpu && !gpu) return { draw: 0, recommended: 0 };
+  const extras = Math.max(0, s.ram.length - 1) + Math.max(0, s.storage.length - 1);
+  const draw = BASE_DRAW_W + (cpu?.specs.powerW ?? 0) + (gpu?.specs.tdp ?? 0) + extras * EXTRA_ITEM_W;
   const recommended = Math.max(450, Math.ceil((draw * 1.4) / 50) * 50);
   return { draw, recommended };
 }
 
 type Level = "error" | "warn";
-interface Rule {
+
+export interface Issue {
+  level: Level;
+  text: string;
+  cats: Category[];
+  ids: string[];
+  /** A missing-part requirement rather than a conflict: never blocks a candidate. */
+  requirement?: boolean;
+}
+
+interface PairRule {
   a: Category;
   b: Category;
   level: Level;
@@ -33,7 +93,7 @@ interface Rule {
   test: (a: any, b: any) => string | null;
 }
 
-const RULES: Rule[] = [
+const PAIR_RULES: PairRule[] = [
   {
     a: "cpu", b: "motherboard", level: "error",
     test: (c, m) =>
@@ -45,20 +105,17 @@ const RULES: Rule[] = [
     a: "motherboard", b: "ram", level: "error",
     test: (m, r) =>
       m.specs.memoryType !== r.specs.type
-        ? `${m.name} usa ${m.specs.memoryType}; la memoria elegida es ${r.specs.type}`
+        ? `${m.name} usa ${m.specs.memoryType}; ${r.name} es ${r.specs.type}`
         : null,
   },
   {
     a: "cpu", b: "ram", level: "error",
-    test: (c, r) =>
-      !c.specs.memory.includes(r.specs.type) ? `${c.name} no soporta ${r.specs.type}` : null,
+    test: (c, r) => (!c.specs.memory.includes(r.specs.type) ? `${c.name} no soporta ${r.specs.type}` : null),
   },
   {
     a: "cpu", b: "cooler", level: "error",
     test: (c, k) =>
-      !k.specs.sockets.includes(c.specs.socket)
-        ? `${k.name} no trae soporte para ${c.specs.socket}`
-        : null,
+      !k.specs.sockets.includes(c.specs.socket) ? `${k.name} no trae soporte para ${c.specs.socket}` : null,
   },
   {
     a: "cpu", b: "cooler", level: "warn",
@@ -70,9 +127,7 @@ const RULES: Rule[] = [
   {
     a: "motherboard", b: "case", level: "error",
     test: (m, g) =>
-      !g.specs.boards.includes(m.specs.formFactor)
-        ? `${g.name} no admite motherboards ${m.specs.formFactor}`
-        : null,
+      !g.specs.boards.includes(m.specs.formFactor) ? `${g.name} no admite motherboards ${m.specs.formFactor}` : null,
   },
   {
     a: "gpu", b: "case", level: "error",
@@ -93,76 +148,153 @@ const RULES: Rule[] = [
   },
   {
     a: "psu", b: "case", level: "error",
-    test: (p, g) =>
-      !g.specs.psu.includes(p.specs.formFactor)
-        ? `${g.name} no admite fuentes ${p.specs.formFactor}`
-        : null,
+    test: (p, g) => (!g.specs.psu.includes(p.specs.formFactor) ? `${g.name} no admite fuentes ${p.specs.formFactor}` : null),
   },
 ];
 
-export interface Issue {
-  level: Level;
-  text: string;
-  cats: Category[];
+const ids = (list: Product[]) => [...new Set(list.map((p) => p.id))];
+
+/** Slot/bay limits for multi-item categories. */
+function capacityIssues(s: Selected): Issue[] {
+  const out: Issue[] = [];
+  const mb = one(s, "motherboard");
+  const chassis = one(s, "case");
+
+  // RAM
+  const modules = moduleCount(s.ram);
+  const slots = mb?.specs.memorySlots ?? 4;
+  if (modules > slots)
+    out.push({
+      level: "error",
+      text: mb
+        ? `${mb.name} tiene ${slots} slots de RAM y elegiste ${modules} módulos`
+        : `Elegiste ${modules} módulos de RAM; las motherboards tienen hasta 4 slots`,
+      cats: mb ? ["ram", "motherboard"] : ["ram"],
+      ids: [...(mb ? [mb.id] : []), ...ids(s.ram)],
+    });
+  const types = new Set(s.ram.map((r) => r.specs.type));
+  if (types.size > 1)
+    out.push({ level: "error", text: "No se pueden combinar memorias DDR4 y DDR5", cats: ["ram"], ids: ids(s.ram) });
+  else if (new Set(s.ram.map((r) => r.id)).size > 1)
+    out.push({
+      level: "warn",
+      text: "Combinar kits distintos puede hacer que la memoria funcione a menor velocidad",
+      cats: ["ram"],
+      ids: ids(s.ram),
+    });
+
+  // Storage
+  const nvme = s.storage.filter((d) => d.specs.kind === "NVMe");
+  const sata = s.storage.filter((d) => d.specs.kind !== "NVMe");
+  if (mb && nvme.length > mb.specs.m2Slots)
+    out.push({
+      level: "error",
+      text: `${mb.name} tiene ${mb.specs.m2Slots} ranuras M.2 y elegiste ${nvme.length} discos NVMe`,
+      cats: ["storage", "motherboard"],
+      ids: [mb.id, ...ids(nvme)],
+    });
+  if (chassis && sata.length > chassis.specs.sataBays)
+    out.push({
+      level: "error",
+      text: `${chassis.name} tiene ${chassis.specs.sataBays} bahías para discos SATA y elegiste ${sata.length}`,
+      cats: ["storage", "case"],
+      ids: [chassis.id, ...ids(sata)],
+    });
+  return out;
 }
 
-function psuIssue(psu: Selected["psu"], s: Selected): Issue | null {
+function psuIssue(s: Selected): Issue | null {
+  const psu = one(s, "psu");
   if (!psu) return null;
   const { draw, recommended } = estimatePower(s);
   if (!draw) return null;
+  const involved = [psu.id, one(s, "cpu")?.id, one(s, "gpu")?.id].filter(Boolean) as string[];
   if (psu.specs.watts < draw)
-    return { level: "error", text: `La fuente no alcanza: el equipo consume ~${draw} W`, cats: ["psu"] };
+    return { level: "error", text: `La fuente no alcanza: el equipo consume ~${draw} W`, cats: ["psu"], ids: involved };
   if (psu.specs.watts < recommended)
     return {
       level: "warn",
       text: `Fuente justa: se recomiendan ${recommended} W para ~${draw} W de consumo`,
       cats: ["psu"],
+      ids: involved,
     };
   return null;
 }
 
-/** Problems a candidate product would have against the current build. */
+/** Full audit of a build. */
+export function auditBuild(s: Selected): Issue[] {
+  const issues: Issue[] = [];
+  const seen = new Set<string>();
+  const push = (i: Issue) => {
+    if (seen.has(i.text)) return;
+    seen.add(i.text);
+    issues.push(i);
+  };
+
+  for (const r of PAIR_RULES)
+    for (const a of s[r.a] as Product[])
+      for (const b of s[r.b] as Product[]) {
+        const res = r.test(a, b);
+        if (res) push({ level: r.level, text: res, cats: [r.a, r.b], ids: [a.id, b.id] });
+      }
+
+  capacityIssues(s).forEach(push);
+  const psu = psuIssue(s);
+  if (psu) push(psu);
+
+  const cpu = one(s, "cpu");
+  if (cpu && !cpu.specs.igpu && !s.gpu.length)
+    push({
+      level: "error",
+      text: `${cpu.name} no tiene video integrado: necesitás una placa de video`,
+      cats: ["cpu", "gpu"],
+      ids: [cpu.id],
+      requirement: true,
+    });
+  return issues;
+}
+
+/** Problems adding `p` would introduce. */
 export function checkCandidate(p: Product, s: Selected): { blocked: string[]; warnings: string[] } {
-  const others: Selected = { ...s, [p.category]: p };
-  const blocked: string[] = [];
-  const warnings: string[] = [];
-  for (const r of RULES) {
-    let res: string | null = null;
-    if (r.a === p.category && s[r.b]) res = r.test(p, s[r.b]);
-    else if (r.b === p.category && s[r.a]) res = r.test(s[r.a], p);
-    if (res) (r.level === "error" ? blocked : warnings).push(res);
-  }
-  if (p.category === "psu" || p.category === "cpu" || p.category === "gpu") {
-    const issue = psuIssue(others.psu, others);
-    if (issue) (issue.level === "error" ? blocked : warnings).push(issue.text);
-  }
-  return { blocked, warnings };
+  const relevant = auditBuild(withProduct(s, p)).filter((i) => !i.requirement && i.ids.includes(p.id));
+  return {
+    blocked: relevant.filter((i) => i.level === "error").map((i) => i.text),
+    warnings: relevant.filter((i) => i.level === "warn").map((i) => i.text),
+  };
 }
 
 /** Required slots still empty, given what's chosen. */
 export function missingRequired(s: Selected): Category[] {
+  const cpu = one(s, "cpu");
   const req: Category[] = ["cpu", "motherboard", "ram", "storage", "psu", "case"];
-  if (!s.cpu || !s.cpu.specs.igpu) req.splice(3, 0, "gpu");
-  if (!s.cpu || !s.cpu.specs.includesCooler) req.push("cooler");
-  return req.filter((c) => !s[c]);
-}
-
-/** Full audit of the current build. */
-export function auditBuild(s: Selected): Issue[] {
-  const issues: Issue[] = [];
-  for (const r of RULES) {
-    const a = s[r.a];
-    const b = s[r.b];
-    if (!a || !b) continue;
-    const res = r.test(a, b);
-    if (res) issues.push({ level: r.level, text: res, cats: [r.a, r.b] });
-  }
-  const psu = psuIssue(s.psu, s);
-  if (psu) issues.push(psu);
-  if (s.cpu && !s.cpu.specs.igpu && !s.gpu)
-    issues.push({ level: "error", text: `${s.cpu.name} no tiene video integrado: necesitás una placa de video`, cats: ["cpu", "gpu"] });
-  return issues;
+  if (!cpu || !cpu.specs.igpu) req.splice(3, 0, "gpu");
+  if (!cpu || !cpu.specs.includesCooler) req.push("cooler");
+  return req.filter((c) => s[c].length === 0);
 }
 
 export const buildTotal = (s: Selected) =>
-  Object.values(s).reduce((sum, p) => sum + (p?.price ?? 0), 0);
+  CATEGORY_ORDER.reduce((sum, c) => sum + (s[c] as Product[]).reduce((n, p) => n + p.price, 0), 0);
+
+export const itemCount = (s: Selected) => CATEGORY_ORDER.reduce((n, c) => n + s[c].length, 0);
+
+/** Group repeated ids: [{product, qty}] in first-seen order. */
+export function grouped<T extends Product>(list: T[]): { p: T; qty: number }[] {
+  const map = new Map<string, { p: T; qty: number }>();
+  for (const p of list) {
+    const g = map.get(p.id);
+    if (g) g.qty++;
+    else map.set(p.id, { p, qty: 1 });
+  }
+  return [...map.values()];
+}
+
+/** Rebuild a Build from a flat id list (e.g. a [[build:…]] token). */
+export function buildFromIds(list: string[], byId: Map<string, Product>): Build {
+  const b: Build = {};
+  for (const id of list) {
+    const p = byId.get(id);
+    if (!p || p.stock === 0) continue;
+    b[p.category] = MULTI.has(p.category) ? [...(b[p.category] ?? []), id] : [id];
+  }
+  return b;
+}

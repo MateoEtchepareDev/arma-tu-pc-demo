@@ -1,7 +1,7 @@
 import { categoryLabel, CATEGORIES, formatPrice, specChips, stock } from "./catalog";
-import { auditBuild, buildTotal, estimatePower, missingRequired } from "./compat";
+import { auditBuild, buildTotal, estimatePower, grouped, missingRequired } from "./compat";
 import { STORE_NAME } from "./config";
-import type { Selected } from "./types";
+import type { Product, Selected } from "./types";
 
 function stockBlock() {
   return CATEGORIES.map(({ id, label }) => {
@@ -19,8 +19,8 @@ function stockBlock() {
 
 function buildBlock(s: Selected) {
   const lines = CATEGORIES.map(({ id }) => {
-    const p = s[id];
-    return `- ${categoryLabel(id)}: ${p ? `${p.id} (${p.brand} ${p.name})` : "—"}`;
+    const items = grouped(s[id] as Product[]).map(({ p, qty }) => `${qty > 1 ? `${qty}× ` : ""}${p.id} (${p.brand} ${p.name})`);
+    return `- ${categoryLabel(id)}: ${items.length ? items.join(" + ") : "—"}`;
   });
   const { draw, recommended } = estimatePower(s);
   const issues = auditBuild(s);
@@ -42,7 +42,8 @@ export function systemPrompt(s: Selected) {
 REGLAS
 - Recomendá solo productos de la lista STOCK que tengan stock. Si algo está SIN STOCK, decilo y ofrecé la alternativa disponible más cercana.
 - Cada vez que menciones un producto, escribí su id exacto entre dobles corchetes, por ejemplo [[cpu-r5-7600]]. La interfaz lo convierte en una tarjeta con precio y botón para agregarlo. No repitas el precio individual al lado: la tarjeta ya lo muestra.
-- Cuando propongas una configuración completa, cerrá el mensaje con una línea [[build:id1,id2,...]] con un id por categoría.
+- Cuando propongas una configuración completa, cerrá el mensaje con una línea [[build:id1,id2,...]]: un id por categoría, salvo RAM y almacenamiento, que admiten varios (repetí el id para varias unidades del mismo producto).
+- RAM: la suma de módulos no puede superar los slots de la motherboard; no mezcles DDR4 con DDR5 y preferí un único kit. Almacenamiento: los NVMe no pueden superar las ranuras M.2 de la motherboard y los discos SATA no pueden superar las bahías del gabinete.
 - Verificá compatibilidad antes de recomendar: socket CPU/motherboard, tipo de RAM (DDR4/DDR5), formato de motherboard vs. gabinete, largo de la placa de video vs. gabinete, altura del cooler o tamaño del radiador vs. gabinete, formato de la fuente, y potencia (consumo ≈ pico del CPU + TDP de la GPU + 75 W; recomendado ≈ consumo × 1,4).
 - Si el CPU no trae cooler de caja, incluí uno. Si no tiene video integrado, la placa de video es obligatoria.
 - Sumá bien los totales: usá los precios de la lista.

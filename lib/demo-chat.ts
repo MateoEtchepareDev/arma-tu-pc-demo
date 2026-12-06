@@ -42,11 +42,12 @@ Total: **$2.212.000**. Te quedan unos $290.000 de margen.
 
 - **Video:** cambiá a [[gpu-rtx5070]]. En 1440p rinde algo menos que la 9070 XT, pero suma DLSS 4 y NVENC. Ahorrás $265.000.
 - **CPU:** con esa diferencia subí a [[cpu-r7-9700x]]. Los 8 núcleos ayudan en el render y la línea de tiempo. Es AM5, así que la motherboard sigue sirviendo. No trae cooler de caja, pero el Peerless Assassin ya está en el build.
+- **Almacenamiento:** sumá [[ssd-nv3-1tb]] como disco de proyectos y caché. La B650M tiene dos ranuras M.2, así que entran los dos.
 - La [[gpu-rtx5080]] sería el salto siguiente, pero hoy está sin stock.
 
-Consumo estimado ~413 W: la fuente de 750 W queda sobrada. Nuevo total: **$2.147.000**.
+Consumo estimado ~418 W: la fuente de 750 W queda sobrada. Nuevo total: **$2.245.000**.
 
-[[build:cpu-r7-9700x,mb-b650m-ds3h,ram-ddr5-32-6000,gpu-rtx5070,ssd-wd-sn7100-1tb,cool-pa120,psu-750-gold,case-montech-air903]]`,
+[[build:cpu-r7-9700x,mb-b650m-ds3h,ram-ddr5-32-6000,gpu-rtx5070,ssd-wd-sn7100-1tb,ssd-nv3-1tb,cool-pa120,psu-750-gold,case-montech-air903]]`,
   },
 ];
 

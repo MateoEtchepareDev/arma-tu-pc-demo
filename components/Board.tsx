@@ -2,6 +2,7 @@
 
 import type { KeyboardEvent, ReactNode } from "react";
 import { categoryLabel } from "@/lib/catalog";
+import { moduleCount, one } from "@/lib/compat";
 import type { Category, Selected } from "@/lib/types";
 
 export type SlotState = "empty" | "filled" | "warn" | "error";
@@ -16,14 +17,21 @@ interface Props {
 const BOARD_H = { ATX: 432, mATX: 372, ITX: 300 } as const;
 
 export default function Board({ selected, states, active, onSelect }: Props) {
-  const mb = selected.motherboard;
+  const mb = one(selected, "motherboard");
+  const cpu = one(selected, "cpu");
+  const cooler = one(selected, "cooler");
+  const psu = one(selected, "psu");
+  const gpu = one(selected, "gpu");
+  const chassis = one(selected, "case");
+  const drive = selected.storage[0];
   const boardH = mb ? BOARD_H[mb.specs.formFactor] : BOARD_H.ATX;
   const boardBottom = 44 + boardH;
-  const sticks = selected.ram ? Number(selected.ram.specs.modules[0]) : 0;
-  const populated = sticks >= 4 ? [0, 1, 2, 3] : sticks === 2 ? [1, 3] : [];
+  const sticks = moduleCount(selected.ram);
+  const populated = sticks >= 4 ? [0, 1, 2, 3] : sticks >= 2 ? [1, 3] : sticks === 1 ? [1] : [];
 
   const slot = (cat: Category, children: ReactNode, extra?: string) => {
-    const p = selected[cat];
+    const items = selected[cat];
+    const p = items.length ? { brand: items[0].brand, name: items.map((x) => x.name).join(" + ") } : undefined;
     const state = states[cat];
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -76,9 +84,9 @@ export default function Board({ selected, states, active, onSelect }: Props) {
         "case",
         <>
           <rect className="shape chassis" x="8" y="8" width="404" height="504" rx="20" />
-          {selected.case && <rect className="vents" x="300" y="470" width="96" height="28" fill="url(#vents)" />}
+          {chassis && <rect className="vents" x="300" y="470" width="96" height="28" fill="url(#vents)" />}
           <text className="silk" x="28" y="30">
-            CHASSIS{selected.case ? ` · ${selected.case.name.toUpperCase()}` : ""}
+            CHASSIS{chassis ? ` · ${chassis.name.toUpperCase()}` : ""}
           </text>
           {led(20, 27, "case")}
         </>,
@@ -120,7 +128,7 @@ export default function Board({ selected, states, active, onSelect }: Props) {
         "cooler",
         <>
           <circle className="shape ring" cx="165" cy="150" r="74" />
-          {selected.cooler && (
+          {cooler && (
             <g className="fan" aria-hidden="true">
               {[0, 72, 144, 216, 288].map((a) => (
                 <path key={a} d="M165 150 q 14 -40 -6 -58" transform={`rotate(${a} 165 150)`} />
@@ -140,9 +148,9 @@ export default function Board({ selected, states, active, onSelect }: Props) {
         <>
           <rect className="shape" x="125" y="110" width="80" height="80" rx="4" />
           <rect className="pins" x="133" y="118" width="64" height="64" fill="url(#pins)" />
-          {selected.cpu && (
+          {cpu && (
             <text className="chip-label" x="165" y="154" textAnchor="middle">
-              {selected.cpu.specs.socket}
+              {cpu.specs.socket}
             </text>
           )}
           <text className="silk" x="125" y="104">
@@ -186,9 +194,9 @@ export default function Board({ selected, states, active, onSelect }: Props) {
             PWR
           </text>
           {led(355, 86, "psu")}
-          {selected.psu && (
+          {psu && (
             <text className="silk silk-strong" x="355" y="240" textAnchor="middle">
-              {selected.psu.specs.watts}W
+              {psu.specs.watts}W
             </text>
           )}
         </>,
@@ -201,7 +209,7 @@ export default function Board({ selected, states, active, onSelect }: Props) {
           <rect className="shape" x="74" y="262" width="176" height="14" rx="2" />
           <circle className="screw" cx="262" cy="269" r="3" />
           <text className="silk" x="74" y="256">
-            {selected.storage && selected.storage.specs.kind !== "NVMe" ? "SATA_1" : "M.2_1"}
+            {drive && drive.specs.kind !== "NVMe" ? "SATA_1" : "M.2_1"}
           </text>
           {led(124, 253, "storage")}
         </>,
@@ -210,13 +218,13 @@ export default function Board({ selected, states, active, onSelect }: Props) {
       {/* PCIe x16 + GPU */}
       {slot(
         "gpu",
-        selected.gpu ? (
+        gpu ? (
           <>
             <rect className="shape gpu-card" x="52" y="300" width="304" height="64" rx="6" />
             <circle className="gpu-fan" cx="130" cy="332" r="22" />
             <circle className="gpu-fan" cx="226" cy="332" r="22" />
             <text className="chip-label" x="340" y="336" textAnchor="end">
-              {selected.gpu.specs.chip}
+              {gpu.specs.chip}
             </text>
             {led(62, 310, "gpu")}
           </>
