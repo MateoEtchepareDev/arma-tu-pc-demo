@@ -33,6 +33,7 @@
 ## Verificado
 
 - `next build` y chequeo de TypeScript sin errores.
+- CI de GitHub Actions en verde (typecheck, tests, build).
 - 39 tests de Vitest sobre `lib/`: reglas, capacidad, consumo, saneamiento, bases completas y sin conflictos, autocompletado en 4 presupuestos, totales de la conversación de ejemplo y links.
 - Recorrido de las funciones nuevas: presupuesto + autocompletado, copiar link y abrirlo en otro dispositivo, WhatsApp, bases, desbalance, hoja de impresión, comparación en celular y escritorio.
 - Recorridos en navegador headless: celular (390 px) y escritorio (1440 px), en ambos temas; build completo, build con conflictos (socket, DDR, fuente) y build excedido (RAM, M.2) con mensajes correctos.
@@ -42,7 +43,7 @@
 
 ## Pendiente de verificar
 
-- **GitHub Actions**: el workflow existe pero corre recién cuando el repositorio esté en GitHub.
+
 
 - **Modo en vivo del asesor con una API key real**: el código está completo pero no se probó contra OpenRouter en este entorno.
 
