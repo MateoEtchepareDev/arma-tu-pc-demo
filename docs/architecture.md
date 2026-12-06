@@ -74,7 +74,9 @@
 
 16. Foto de producto: usa la imagen provista por la tienda (`image`) o, si no hay, un render ilustrado generado a partir de las especificaciones.
 
-17. Presupuesto: campo opcional (se recuerda) con barra de uso, monto restante o excedido, precio de cada base marcado si lo supera, y aviso en cada producto que lo haría superar.
+17. Panel **Armado rápido**, abierto desde el encabezado (a la izquierda del experto): desplegable en tablet y escritorio, hoja bajo el encabezado en el celular. Contiene los puntos 17 a 19.
+
+    Presupuesto: campo opcional (se recuerda) con barra de uso, monto restante o excedido, precio de cada base marcado si lo supera, y aviso en cada producto que lo haría superar.
 
 18. Bases para empezar (`lib/presets.ts`): Oficina, Gamer 1080p, Gamer 1440p, Edición y streaming, Tope de gama. Se cargan saneadas contra el stock.
 

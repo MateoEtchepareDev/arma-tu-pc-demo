@@ -16,7 +16,7 @@ Guía para el cliente de la tienda. En el celular y en la computadora funciona i
 - **Resumen**: todo lo que elegiste, con precio, problemas detectados y total.
 - **Barra inferior** (celular y tablet): total, estado del build y botón **Experto**. Tocá el total para ir al resumen.
 - **Ícono de luna/sol**: cambia entre tema claro y oscuro.
-- **Atajos** (arriba de todo): presupuesto, **Completá mi build** y bases para empezar.
+- **Armado rápido** (botón de la estrella, a la izquierda del experto): abre un panel con presupuesto, **Completá mi build** y bases para empezar. Un punto en el botón indica que definiste un presupuesto. Se cierra con el mismo botón, con Esc o al usar un atajo.
 
 ## 2. Armar la PC
 
@@ -25,7 +25,7 @@ Guía para el cliente de la tienda. En el celular y en la computadora funciona i
 3. Para cambiar una pieza, tocá **Reemplazar** en otra opción o **Quitar** en la elegida.
 4. Cuando el resumen dice **"Todo compatible. Listo para armar."**, consultá por WhatsApp o pedí la cotización (ver sección 7).
 
-### Atajos
+### Armado rápido
 
 - **Presupuesto**: escribí cuánto querés gastar. La barra muestra cuánto usaste y cuánto queda; si te pasás, se pone en rojo. Cada producto que te haría pasar lo indica ("Te pasás $ X del presupuesto").
 - **Empezá con una base**: Oficina, Gamer 1080p, Gamer 1440p, Edición y streaming o Tope de gama. Carga una PC completa que después podés cambiar.
