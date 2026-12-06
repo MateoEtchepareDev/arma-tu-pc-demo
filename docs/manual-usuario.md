@@ -46,6 +46,8 @@ No es obligatorio:
 
 ## 4. Opciones que no aparecen
 
+- **Filtro por marca**: debajo del orden, tocá una o más marcas (por ejemplo **Intel** o **AMD**) para ver solo esas; **Todas** quita el filtro. En placas de video se filtra por chip: NVIDIA, AMD o Intel. El número es cuántas opciones de esa marca entran en tu build.
+
 - Debajo del título de la categoría se indica cuántas opciones se ocultaron.
 - Tocá **Ver por qué** o activá **Mostrar incompatibles**: cada opción explica el motivo, por ejemplo "La placa mide 348 mm; el gabinete admite hasta 330 mm".
 - Los productos **sin stock** aparecen al final y no se pueden agregar. "Últimas 3" indica que quedan pocas unidades.

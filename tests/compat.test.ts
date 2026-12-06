@@ -9,7 +9,8 @@ import {
   moduleCount,
   sanitizeBuild,
 } from "@/lib/compat";
-import { byId, get, sel } from "./helpers";
+import { filterBrand } from "@/lib/catalog";
+import { byId, get, products, sel } from "./helpers";
 
 const errors = (b: Parameters<typeof sel>[0]) => auditBuild(sel(b)).filter((i) => i.level === "error");
 const warns = (b: Parameters<typeof sel>[0]) => auditBuild(sel(b)).filter((i) => i.level === "warn");
@@ -132,5 +133,15 @@ describe("sanitizeBuild", () => {
     const valid = { cpu: ["cpu-r5-7600"], motherboard: ["mb-b650m-ds3h"], ram: ["ram-ddr5-32-6000"] };
     expect(sanitizeBuild(valid, byId).build).toEqual(valid);
     expect(buildTotal(sel(valid))).toBe(265000 + 195000 + 145000);
+  });
+});
+
+describe("brand filter", () => {
+  it("groups graphics cards by chip maker and the rest by brand", () => {
+    expect(filterBrand(get("gpu-rx9070xt"))).toBe("AMD");
+    expect(filterBrand(get("gpu-rtx5070"))).toBe("NVIDIA");
+    expect(filterBrand(get("gpu-arc-b580"))).toBe("Intel");
+    expect(filterBrand(get("cpu-i5-14400f"))).toBe("Intel");
+    expect(new Set(products.filter((p) => p.category === "cpu").map(filterBrand))).toEqual(new Set(["AMD", "Intel"]));
   });
 });

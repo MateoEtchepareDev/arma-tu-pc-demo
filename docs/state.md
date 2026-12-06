@@ -14,6 +14,7 @@
 - Advertencia de desbalance procesador / placa de video.
 - Compartir: WhatsApp (con número de la tienda opcional), link `?b=` y cotización imprimible.
 - Maqueta de comparación en `/mockup/comparar`.
+- Filtro por marca por categoría (placas de video por fabricante del chip).
 - Límites bloqueados al agregar desde cualquier lugar (lista, chat, configuraciones sugeridas); builds guardados saneados al cargar.
 - Persistencia en `localStorage` (`arma-tu-pc:build:v2`, con validación de formato).
 
@@ -34,7 +35,7 @@
 
 - `next build` y chequeo de TypeScript sin errores.
 - CI de GitHub Actions en verde (typecheck, tests, build).
-- 39 tests de Vitest sobre `lib/`: reglas, capacidad, consumo, saneamiento, bases completas y sin conflictos, autocompletado en 4 presupuestos, totales de la conversación de ejemplo y links.
+- 40 tests de Vitest sobre `lib/`: reglas, capacidad, consumo, saneamiento, bases completas y sin conflictos, autocompletado en 4 presupuestos, totales de la conversación de ejemplo y links.
 - Recorrido de las funciones nuevas: presupuesto + autocompletado, copiar link y abrirlo en otro dispositivo, WhatsApp, bases, desbalance, hoja de impresión, comparación en celular y escritorio.
 - Recorridos en navegador headless: celular (390 px) y escritorio (1440 px), en ambos temas; build completo, build con conflictos (socket, DDR, fuente) y build excedido (RAM, M.2) con mensajes correctos.
 - `/api/chat` sin API key responde `503 AI disabled`.

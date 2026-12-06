@@ -1,5 +1,6 @@
 import stockJson from "@/data/stock.json";
 import type { Category, Product, StockFile } from "./types";
+import { gpuVendor } from "./visual";
 
 export const stock = stockJson as StockFile;
 
@@ -92,4 +93,19 @@ export function specChips(p: Product, detailed = false): string[] {
     }
   }
   return out.filter((x): x is string => Boolean(x));
+}
+
+const GPU_MAKER = { nvidia: "NVIDIA", amd: "AMD", intel: "Intel" } as const;
+
+/**
+ * Brand used by the list filter. Graphics cards are grouped by chip maker
+ * (NVIDIA / AMD / Intel), which is what shoppers choose by; everything else
+ * by the product's brand.
+ */
+export function filterBrand(p: Product): string {
+  return p.category === "gpu" ? GPU_MAKER[gpuVendor(p.specs.chip)] : p.brand;
+}
+
+export function brandFilterLabel(category: Category): string {
+  return category === "gpu" ? "Chip" : "Marca";
 }

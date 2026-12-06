@@ -84,6 +84,8 @@
 
 20. Balance procesador / placa de video: cada uno tiene una gama 1–5 en el stock; una diferencia de 2 o más genera una advertencia (no bloquea).
 
+22. Filtro por marca en cada categoría (selección múltiple; sin selección se ven todas). Las placas de video se filtran por fabricante del chip (NVIDIA, AMD, Intel). Cada marca muestra cuántas opciones compatibles tiene; las que no tienen ninguna quedan deshabilitadas. Lo ya elegido se ve siempre.
+
 21. Comparar configuraciones: **maqueta de interfaz** en `/mockup/comparar` con las dos propuestas del asesor lado a lado (piezas que cambian, total, consumo, estado y botón para elegir una). Todavía no está conectada al flujo.
 
 #### No funcionales
@@ -445,6 +447,10 @@ Con el build listo, el cliente toca **Consultar por WhatsApp**: se abre un mensa
 ### CU15 - Pedir una cotización
 
 El cliente toca **Cotización PDF** y guarda una hoja con la fecha, las piezas, los precios y el total para comparar con otras tiendas.
+
+### CU17 - Filtrar por marca
+
+El cliente prefiere Intel: en Procesador toca **Intel** y ve solo esos modelos. En Placa de video toca **NVIDIA** y ve todas las GeForce, sin importar el fabricante de la placa.
 
 ### CU16 - Recibir un aviso de desbalance
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CATEGORIES, formatPrice, specChips } from "@/lib/catalog";
+import { brandFilterLabel, CATEGORIES, filterBrand, formatPrice, specChips } from "@/lib/catalog";
 import { checkCandidate, moduleCount, MULTI, one } from "@/lib/compat";
 import type { Category, Product, Selected } from "@/lib/types";
 import ProductArt from "./ProductArt";
@@ -21,6 +21,14 @@ interface Props {
 export default function ProductList({ category, products, selected, budget, total, onAdd, onRemoveOne }: Props) {
   const [sort, setSort] = useState<Sort>("price-asc");
   const [showAll, setShowAll] = useState(false);
+  /** Selected brands per category; empty = all brands. */
+  const [brandSel, setBrandSel] = useState<Partial<Record<Category, string[]>>>({});
+  const brands = brandSel[category] ?? [];
+  const toggleBrand = (b: string) =>
+    setBrandSel((m) => {
+      const cur = m[category] ?? [];
+      return { ...m, [category]: cur.includes(b) ? cur.filter((x) => x !== b) : [...cur, b] };
+    });
   const meta = CATEGORIES.find((c) => c.id === category)!;
   const multi = MULTI.has(category);
   const chosen = selected[category] as Product[];
@@ -41,8 +49,19 @@ export default function ProductList({ category, products, selected, budget, tota
   }, [products, category, selected, sort]);
 
   const isVisible = (r: (typeof rows)[number]) => showAll || !r.blocked.length || qtyOf(r.p.id) > 0;
-  const hidden = rows.filter((r) => !isVisible(r)).length;
-  const visible = rows.filter(isVisible);
+  const brandOk = (r: (typeof rows)[number]) => !brands.length || brands.includes(filterBrand(r.p)) || qtyOf(r.p.id) > 0;
+
+  /** Brands in this category, with how many options each would show. */
+  const brandOptions = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of rows) m.set(filterBrand(r.p), (m.get(filterBrand(r.p)) ?? 0) + (isVisible(r) ? 1 : 0));
+    return [...m].sort((a, b) => a[0].localeCompare(b[0]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, showAll]);
+
+  const inBrand = rows.filter(brandOk);
+  const hidden = inBrand.filter((r) => !isVisible(r)).length;
+  const visible = inBrand.filter(isVisible);
 
   return (
     <section className="parts-list" aria-labelledby="parts-title">
@@ -67,6 +86,32 @@ export default function ProductList({ category, products, selected, budget, tota
         </div>
       </div>
 
+      {brandOptions.length > 1 && (
+        <div className="brand-filter" role="group" aria-label={`Filtrar por ${brandFilterLabel(category).toLowerCase()}`}>
+          <span className="brand-filter-label">{brandFilterLabel(category)}</span>
+          <ul>
+            <li>
+              <button className="brand-chip" aria-pressed={!brands.length} onClick={() => setBrandSel((m) => ({ ...m, [category]: [] }))}>
+                Todas
+              </button>
+            </li>
+            {brandOptions.map(([b, n]) => (
+              <li key={b}>
+                <button
+                  className="brand-chip"
+                  aria-pressed={brands.includes(b)}
+                  disabled={n === 0 && !brands.includes(b)}
+                  title={n === 0 ? `Ninguna opción de ${b} entra en tu build` : undefined}
+                  onClick={() => toggleBrand(b)}
+                >
+                  {b} <span className="brand-chip-count">{n}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {hidden > 0 && (
         <p className="parts-note">
           {hidden === 1 ? "Ocultamos 1 opción" : `Ocultamos ${hidden} opciones`} que no entran en tu build.{" "}
@@ -78,10 +123,21 @@ export default function ProductList({ category, products, selected, budget, tota
 
       {visible.length === 0 ? (
         <div className="parts-empty">
-          <p>Ninguna opción en stock entra en tu build tal como está.</p>
-          <button className="btn btn-ghost" onClick={() => setShowAll(true)}>
-            Ver todas y por qué no entran
-          </button>
+          {brands.length ? (
+            <>
+              <p>Ninguna opción de {brands.join(" ni ")} entra en tu build tal como está.</p>
+              <button className="btn btn-ghost" onClick={() => setBrandSel((m) => ({ ...m, [category]: [] }))}>
+                Ver todas las marcas
+              </button>
+            </>
+          ) : (
+            <>
+              <p>Ninguna opción en stock entra en tu build tal como está.</p>
+              <button className="btn btn-ghost" onClick={() => setShowAll(true)}>
+                Ver todas y por qué no entran
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <ul className="parts-grid">
