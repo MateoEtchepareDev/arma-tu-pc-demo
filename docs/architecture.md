@@ -8,7 +8,7 @@
 
 - Asesor experto en hardware integrado (chatbot) que conoce el stock y el build actual del cliente, recomienda productos concretos y carga configuraciones completas con un clic.
 
-- Es una demo funcional para presentar la propuesta a tiendas: el stock es un archivo JSON y el carrito no está integrado.
+- Es una demo funcional para presentar la propuesta a tiendas: el stock es un archivo JSON. No incluye checkout: el cierre es por WhatsApp, link o cotización en PDF, y cada tienda lo conecta a su propio circuito de venta.
 
 ### Problema que resuelve
 
@@ -54,7 +54,10 @@
 
 10. Resumen del build con foto, nombre, cantidad y precio de cada pieza, lista de problemas, piezas faltantes y total.
 
-11. "Agregar build al carrito" habilitado solo cuando el build está completo y sin errores.
+11. Compartir el build sin base de datos:
+    - **Consultar por WhatsApp**: abre WhatsApp con el detalle, el total y el link (al número de la tienda si está configurado en `NEXT_PUBLIC_STORE_WHATSAPP`).
+    - **Copiar link**: `/?b=id1,id2,…` reconstruye el mismo build (saneado contra el stock actual) en cualquier dispositivo.
+    - **Cotización PDF**: hoja de impresión con tienda, fecha, piezas, cantidades, precios, total y link; se guarda con "Guardar como PDF" del navegador.
 
 12. Asesor experto (chat):
     - Conversación de ejemplo precargada, siempre visible.
@@ -71,6 +74,16 @@
 
 16. Foto de producto: usa la imagen provista por la tienda (`image`) o, si no hay, un render ilustrado generado a partir de las especificaciones.
 
+17. Presupuesto: campo opcional (se recuerda) con barra de uso, monto restante o excedido, precio de cada base marcado si lo supera, y aviso en cada producto que lo haría superar.
+
+18. Bases para empezar (`lib/presets.ts`): Oficina, Gamer 1080p, Gamer 1440p, Edición y streaming, Tope de gama. Se cargan saneadas contra el stock.
+
+19. **Completá mi build** (`lib/autocomplete.ts`, sin IA): completa las categorías faltantes con piezas compatibles y en stock. Reparte el presupuesto restante entre procesador, placa de video, RAM y almacenamiento; para motherboard, cooler, fuente y gabinete elige la opción más barata sin advertencias. Agrega placa de video si el presupuesto lo permite (≥ $900.000); si no, prefiere un procesador con video integrado.
+
+20. Balance procesador / placa de video: cada uno tiene una gama 1–5 en el stock; una diferencia de 2 o más genera una advertencia (no bloquea).
+
+21. Comparar configuraciones: **maqueta de interfaz** en `/mockup/comparar` con las dos propuestas del asesor lado a lado (piezas que cambian, total, consumo, estado y botón para elegir una). Todavía no está conectada al flujo.
+
 #### No funcionales
 
 1. **Mobile-first**: diseñado primero para teléfonos (columna única, pestañas deslizables, barra inferior fija con total y acceso al experto, chat a pantalla completa); escala a tablet (chat como panel lateral) y escritorio (tres columnas con chat fijo).
@@ -78,6 +91,7 @@
 3. **Seguridad**: la API key de OpenRouter vive solo en el servidor; el cliente nunca la recibe.
 4. **Accesibilidad**: navegación por teclado (incluidas las piezas del dibujo), foco visible, textos alternativos, respeto de `prefers-reduced-motion`, objetivos táctiles ≥ 36–44 px.
 5. **Costo cero** en modo demo; costo cero con modelos `:free` de OpenRouter en modo en vivo.
+6. **Calidad verificable**: la lógica de dominio (`lib/`) tiene tests automáticos; cada push corre chequeo de tipos, tests y build en GitHub Actions.
 
 ### Stack tecnológico
 
@@ -108,7 +122,12 @@
 ## Despliegue
 
 - **Vercel:** importación directa del repositorio, sin configuración adicional.
-- **Variables de entorno:** `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `NEXT_PUBLIC_STORE_NAME`, `SITE_URL` (todas opcionales).
+- **Variables de entorno:** `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `NEXT_PUBLIC_STORE_NAME`, `NEXT_PUBLIC_STORE_WHATSAPP`, `SITE_URL` (todas opcionales).
+
+## Calidad
+
+- **Vitest:** tests de la lógica de `lib/` (`tests/`): reglas, capacidad, consumo, saneamiento, bases, autocompletado, conversación de ejemplo y links.
+- **GitHub Actions** (`.github/workflows/ci.yml`): `typecheck`, `test` y `build` en cada push y pull request.
 
 ### Arquitectura del proyecto
 
@@ -123,6 +142,7 @@
 app/
   layout.tsx              fuentes, metadatos, script de tema previo al pintado
   page.tsx                componente servidor: carga el stock y detecta si la IA está activa
+  mockup/comparar/        maqueta: comparar dos configuraciones
   globals.css             tokens de diseño (claro/oscuro) y estilos mobile-first
   api/chat/route.ts       proxy a OpenRouter → stream de texto
 components/
@@ -133,6 +153,9 @@ components/
   ProductArt.tsx          foto del producto o render ilustrado
   ChatPanel.tsx           chat + renderizador de **negritas**, listas, [[id]] y [[build:…]]
   ThemeToggle.tsx         selector de tema
+  Planner.tsx             presupuesto, bases y "Completá mi build"
+  QuotePrint.tsx          hoja de cotización (solo al imprimir)
+  CompareView.tsx         tabla de comparación (maqueta)
 lib/
   types.ts                modelo de datos
   catalog.ts              categorías, formato de precios, chips de especificaciones
@@ -141,8 +164,12 @@ lib/
   demo-chat.ts            conversación de ejemplo
   visual.ts               colores por marca/fabricante, textos de los renders
   config.ts               configuración de marca blanca
+  presets.ts              bases para empezar
+  autocomplete.ts         "Completá mi build"
+  share.ts                link, texto y URL de WhatsApp
 data/
   stock.json              inventario
+tests/                    tests de lib/ (Vitest)
 ```
 
 # Motor de compatibilidad (`lib/compat.ts`)
@@ -320,7 +347,7 @@ ChatMessageLog   id (PK), session_id (FK), role, content, model, tokens, created
 
 1. El navegador pide `/`. `app/page.tsx` (componente servidor, dinámico) lee `data/stock.json` y verifica si existe `OPENROUTER_API_KEY` **sin exponer su valor**: solo pasa `aiEnabled: true/false`.
 2. `app/layout.tsx` inyecta un script mínimo en `<head>` que fija `data-theme` (preferencia guardada o la del sistema) antes del primer pintado, evitando el parpadeo de tema.
-3. El HTML llega con el configurador vacío. Al hidratar, `Configurator` lee el build de `localStorage` y, en pantallas ≥ 1280 px, abre el chat.
+3. El HTML llega con el configurador vacío. Al hidratar, `Configurator` toma el build del link (`?b=…`) si existe, si no el de `localStorage`, y lo sanea con `sanitizeBuild`. Luego quita `?b` de la URL y, en pantallas ≥ 1280 px, abre el chat.
 
 ## 2. Elegir un componente
 
@@ -371,7 +398,7 @@ En modo demo (sin API key) el cliente no llama al servidor: responde con un mens
 
 ### CU1 - Armar una PC desde cero
 
-El cliente elige un procesador; el sistema pasa a motherboard y muestra solo las del mismo socket. Continúa pieza por pieza viendo cómo se arma el equipo en la vista del gabinete, hasta que el resumen indica "Todo compatible" y agrega el build al carrito.
+El cliente elige un procesador; el sistema pasa a motherboard y muestra solo las del mismo socket. Continúa pieza por pieza viendo cómo se arma el equipo en la vista del gabinete, hasta que el resumen indica "Todo compatible" y consulta por WhatsApp.
 
 ### CU2 - Entender por qué una pieza no entra
 
@@ -401,6 +428,26 @@ El cliente cierra la pestaña y vuelve más tarde desde el mismo dispositivo: el
 
 En el celular el cliente ve primero la vista del equipo, desliza las pestañas de categorías, agrega piezas desde tarjetas compactas y siempre tiene el total y el acceso al experto en la barra inferior. El chat se abre a pantalla completa.
 
+### CU12 - Armar con presupuesto
+
+El cliente escribe $1.500.000 en Presupuesto y toca **Completá mi build**: el sistema agrega procesador, motherboard, RAM, placa de video, disco, fuente y gabinete compatibles, y muestra cuánto queda. Cambia la placa de video por una más cara y el resumen le avisa cuánto se pasa.
+
+### CU13 - Empezar desde una base
+
+El cliente toca **Gamer 1080p**: se carga una PC completa y compatible que luego ajusta pieza por pieza.
+
+### CU14 - Consultar por WhatsApp
+
+Con el build listo, el cliente toca **Consultar por WhatsApp**: se abre un mensaje para la tienda con cada pieza, el total y el link. El vendedor abre el link y ve exactamente la misma configuración.
+
+### CU15 - Pedir una cotización
+
+El cliente toca **Cotización PDF** y guarda una hoja con la fecha, las piezas, los precios y el total para comparar con otras tiendas.
+
+### CU16 - Recibir un aviso de desbalance
+
+El cliente combina un Ryzen 5 5600 con una RTX 5070 Ti: el resumen advierte que el procesador puede limitar a la placa de video en juegos, pero le permite seguir.
+
 ## Tienda
 
 ### CU9 - Actualizar precios y stock
@@ -409,7 +456,7 @@ La tienda edita `data/stock.json` (o, en producción, su sistema conectado). El 
 
 ### CU10 - Personalizar la marca
 
-La tienda define `NEXT_PUBLIC_STORE_NAME` en Vercel: el nombre aparece en el encabezado y en la persona del asesor.
+La tienda define `NEXT_PUBLIC_STORE_NAME` en Vercel: el nombre aparece en el encabezado, en la persona del asesor y en la cotización. Con `NEXT_PUBLIC_STORE_WHATSAPP` (por ejemplo `5491112345678`), las consultas por WhatsApp llegan directo a su número.
 
 ### CU11 - Activar el asesor con IA
 
@@ -428,4 +475,8 @@ La tienda crea una API key gratuita en OpenRouter y la carga como `OPENROUTER_AP
 | Renders SVG en lugar de fotos | Sin problemas de derechos de imagen en un repositorio público; coherentes con la estética. | No reemplazan una foto real: el campo `image` permite usar las de la tienda. |
 | CSS plano mobile-first con container queries | Control total del diseño, sin dependencias; los componentes se adaptan a su contenedor (columna con o sin chat). | Más CSS escrito a mano. |
 | Escenario siempre oscuro en ambos temas | El gabinete con iluminación se lee mejor sobre fondo oscuro, como una vitrina. | El tema claro mantiene un bloque oscuro. |
+| Sin checkout; cierre por WhatsApp / link / PDF | Cada tienda tiene su propio circuito de venta y medios de pago; WhatsApp es el canal habitual de las tiendas locales. | La venta se completa fuera del configurador. |
+| Build compartido en la URL (`?b=`) | Sin base de datos; el link siempre usa precios y stock actuales. | Links largos; no hay historial de builds compartidos. |
+| Cotización con la hoja de impresión del navegador | Sin librerías de PDF ni servidor; el texto queda seleccionable. | El cliente elige "Guardar como PDF" en el diálogo. |
+| Autocompletado por reglas, sin IA | Instantáneo, gratuito, determinístico y testeable; funciona en modo demo. | Menos matizado que el asesor. |
 | `openrouter/free` por defecto | Siempre apunta a un modelo gratuito disponible aunque cambie el catálogo. | Calidad y latencia variables; fijar un modelo para demos importantes. |

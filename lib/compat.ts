@@ -147,6 +147,17 @@ const PAIR_RULES: PairRule[] = [
     },
   },
   {
+    a: "cpu", b: "gpu", level: "warn",
+    test: (c, g) => {
+      const gap = g.specs.tier - c.specs.tier;
+      if (gap >= 2)
+        return `Desbalance: ${c.name} puede limitar el rendimiento de la ${g.specs.chip} en juegos`;
+      if (gap <= -2)
+        return `Desbalance: la ${g.specs.chip} queda corta para ${c.name}; para juegos conviene invertir más en la placa de video`;
+      return null;
+    },
+  },
+  {
     a: "psu", b: "case", level: "error",
     test: (p, g) => (!g.specs.psu.includes(p.specs.formFactor) ? `${g.name} no admite fuentes ${p.specs.formFactor}` : null),
   },

@@ -12,17 +12,25 @@ interface Props {
   category: Category;
   products: Product[];
   selected: Selected;
+  budget: number | null;
+  total: number;
   onAdd: (p: Product) => void;
   onRemoveOne: (p: Product) => void;
 }
 
-export default function ProductList({ category, products, selected, onAdd, onRemoveOne }: Props) {
+export default function ProductList({ category, products, selected, budget, total, onAdd, onRemoveOne }: Props) {
   const [sort, setSort] = useState<Sort>("price-asc");
   const [showAll, setShowAll] = useState(false);
   const meta = CATEGORIES.find((c) => c.id === category)!;
   const multi = MULTI.has(category);
   const chosen = selected[category] as Product[];
   const qtyOf = (id: string) => chosen.filter((p) => p.id === id).length;
+  /** How much adding (or swapping in) this product would exceed the budget by. */
+  const overBudget = (p: Product) => {
+    if (!budget) return 0;
+    const replaced = multi ? 0 : chosen.reduce((n, x) => n + x.price, 0);
+    return Math.max(0, total - replaced + p.price - budget);
+  };
 
   const rows = useMemo(() => {
     const list = products
@@ -99,6 +107,12 @@ export default function ProductList({ category, products, selected, onAdd, onRem
                       <li key={c}>{c}</li>
                     ))}
                   </ul>
+                  {(() => {
+                    const over = !qty && !out && !blocked.length ? overBudget(p) : 0;
+                    return over > 0 ? (
+                      <p className="part-budget">Te pasás {formatPrice(over)} del presupuesto</p>
+                    ) : null;
+                  })()}
                   {(blocked.length > 0 || warnings.length > 0) && (
                     <ul className="part-issues">
                       {(qty && !multi ? [] : blocked).map((t) => (

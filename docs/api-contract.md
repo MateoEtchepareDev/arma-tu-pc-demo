@@ -84,7 +84,11 @@ El prompt del sistema obliga al modelo a referenciar productos **solo por id**. 
 
 La conversación de ejemplo (`lib/demo-chat.ts`) usa los mismos tokens, así que el modo demo y el modo en vivo se ven igual.
 
-## 4. Contrato del stock (`data/stock.json`)
+## 4. Link de un build
+
+`GET /?b=id1,id2,…` abre el configurador con ese build. Ids repetidos = varias unidades. Se aceptan hasta 40 ids con formato `[a-z0-9-]`; el resto se ignora. El build pasa por `sanitizeBuild` (lo que no esté en stock o no entre se descarta) y reemplaza al guardado. Luego `?b` se quita de la barra de direcciones.
+
+## 5. Contrato del stock (`data/stock.json`)
 
 El esquema completo está en `architecture.md` → Modelo de datos, y los tipos en `lib/types.ts`. Reglas para quien edite el archivo:
 
@@ -92,4 +96,5 @@ El esquema completo está en `architecture.md` → Modelo de datos, y los tipos 
 - `category` debe coincidir con la forma de `specs` de esa categoría.
 - `price` en ARS, entero, sin separadores.
 - `stock` entero ≥ 0.
+- `specs.tier` (solo procesador y placa de video): gama de rendimiento en juegos, entero 1–5. Se usa para la advertencia de desbalance y lo ve el asesor.
 - `image` opcional: URL absoluta o ruta servida desde `public/` (por ejemplo `/products/cpu-r5-7600.webp`).

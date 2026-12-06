@@ -9,7 +9,11 @@
 - RAM y almacenamiento múltiples con selector de cantidad, límite por stock y por capacidad.
 - Motor de compatibilidad: reglas de pares, capacidad (RAM, M.2, SATA), potencia y requisitos condicionales (GPU / cooler).
 - Opciones incompatibles ocultas, con motivo visible al mostrarlas.
-- Resumen con fotos, cantidades, problemas, faltantes y total; carrito habilitado solo con build completo y sin errores.
+- Resumen con fotos, cantidades, problemas, faltantes y total.
+- Presupuesto con barra de uso y avisos por producto; bases para empezar; "Completá mi build" por reglas.
+- Advertencia de desbalance procesador / placa de video.
+- Compartir: WhatsApp (con número de la tienda opcional), link `?b=` y cotización imprimible.
+- Maqueta de comparación en `/mockup/comparar`.
 - Límites bloqueados al agregar desde cualquier lugar (lista, chat, configuraciones sugeridas); builds guardados saneados al cargar.
 - Persistencia en `localStorage` (`arma-tu-pc:build:v2`, con validación de formato).
 
@@ -29,12 +33,16 @@
 ## Verificado
 
 - `next build` y chequeo de TypeScript sin errores.
-- Recorridos en navegador headless: celular (390 px) y escritorio (1440 px), en ambos temas; build completo, build con conflictos (socket, DDR, fuente) y build excedido (RAM, M.2) con mensajes correctos y carrito deshabilitado.
+- 39 tests de Vitest sobre `lib/`: reglas, capacidad, consumo, saneamiento, bases completas y sin conflictos, autocompletado en 4 presupuestos, totales de la conversación de ejemplo y links.
+- Recorrido de las funciones nuevas: presupuesto + autocompletado, copiar link y abrirlo en otro dispositivo, WhatsApp, bases, desbalance, hoja de impresión, comparación en celular y escritorio.
+- Recorridos en navegador headless: celular (390 px) y escritorio (1440 px), en ambos temas; build completo, build con conflictos (socket, DDR, fuente) y build excedido (RAM, M.2) con mensajes correctos.
 - `/api/chat` sin API key responde `503 AI disabled`.
 - Límites: "+" deshabilitado al llenar los slots; tarjetas del chat con "No entra" (M.2 llenas, socket distinto); build guardado con 6 módulos se recorta a 4; build guardado con CPU AM5 y motherboard AM4 descarta la motherboard.
 - Chat: no tapa el encabezado en ningún ancho; la página sigue desplazándose con el chat abierto en tablet y escritorio.
 
 ## Pendiente de verificar
+
+- **GitHub Actions**: el workflow existe pero corre recién cuando el repositorio esté en GitHub.
 
 - **Modo en vivo del asesor con una API key real**: el código está completo pero no se probó contra OpenRouter en este entorno.
 
@@ -50,13 +58,13 @@
 
 ### Para una tienda real
 - Reemplazar `data/stock.json` por la API o una sincronización del sistema de stock de la tienda.
-- Conectar "Agregar build al carrito" al carrito real con los ids seleccionados.
+- Configurar `NEXT_PUBLIC_STORE_WHATSAPP` con el número de la tienda.
 - Fotos reales en el campo `image`.
 - Rate limiting por IP en `/api/chat` (Upstash / Vercel KV) y registro de consultas.
 
 ### Producto
-- Compartir un build por link (`SavedBuild` con código corto).
-- Comparar dos configuraciones lado a lado.
+- Links cortos (`SavedBuild` con código) si los links con ids resultan largos.
+- Conectar la comparación al flujo: elegir dos builds (actual, guardado, propuesta del asesor).
 - Estimación de rendimiento por juego/resolución.
 - Más reglas: soporte de BIOS para CPUs nuevos, espacio para RAM alta bajo coolers de aire, conectores de la fuente (12V-2x6).
 - Siluetas de gabinete por formato (ITX, mid tower, full tower).

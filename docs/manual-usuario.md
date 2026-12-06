@@ -16,13 +16,20 @@ Guía para el cliente de la tienda. En el celular y en la computadora funciona i
 - **Resumen**: todo lo que elegiste, con precio, problemas detectados y total.
 - **Barra inferior** (celular y tablet): total, estado del build y botón **Experto**. Tocá el total para ir al resumen.
 - **Ícono de luna/sol**: cambia entre tema claro y oscuro.
+- **Atajos** (arriba de todo): presupuesto, **Completá mi build** y bases para empezar.
 
 ## 2. Armar la PC
 
 1. Empezá por el **procesador**. Al agregarlo, pasás automáticamente a la siguiente categoría.
 2. En cada categoría solo ves lo que es compatible con lo que ya elegiste y está en stock.
 3. Para cambiar una pieza, tocá **Reemplazar** en otra opción o **Quitar** en la elegida.
-4. Cuando el resumen dice **"Todo compatible. Listo para armar."**, se habilita **Agregar build al carrito**.
+4. Cuando el resumen dice **"Todo compatible. Listo para armar."**, consultá por WhatsApp o pedí la cotización (ver sección 7).
+
+### Atajos
+
+- **Presupuesto**: escribí cuánto querés gastar. La barra muestra cuánto usaste y cuánto queda; si te pasás, se pone en rojo. Cada producto que te haría pasar lo indica ("Te pasás $ X del presupuesto").
+- **Empezá con una base**: Oficina, Gamer 1080p, Gamer 1440p, Edición y streaming o Tope de gama. Carga una PC completa que después podés cambiar.
+- **Completá mi build**: llena lo que falta con piezas compatibles y en stock, según tu presupuesto (si no definiste uno, elige opciones de gama media). Lo que ya elegiste no se toca.
 
 No es obligatorio:
 
@@ -53,11 +60,18 @@ No es obligatorio:
   - si propone una PC completa, tocá **Cargar esta configuración** para reemplazar tu build por la propuesta.
 - **Nueva consulta** borra la conversación (no borra tu build).
 
-## 6. Tu build queda guardado
+## 6. Guardar, compartir y cotizar
 
-El build se guarda en este navegador. Si cerrás la página y volvés desde el mismo dispositivo, sigue ahí. **Vaciar** borra todo.
+- El build se guarda en este navegador. Si cerrás la página y volvés desde el mismo dispositivo, sigue ahí. **Vaciar** borra todo.
+- **Consultar por WhatsApp**: abre WhatsApp con la lista de piezas, el total y un link para que la tienda vea tu configuración.
+- **Copiar link**: quien lo abra ve exactamente tu build, con precios y stock del momento.
+- **Cotización PDF**: abre el diálogo de impresión con una hoja de cotización; elegí **Guardar como PDF**.
 
-## 7. Reglas que verifica el sistema
+## 7. Comparar configuraciones (maqueta)
+
+En `/mockup/comparar` hay una maqueta de cómo se verían dos configuraciones lado a lado: las filas marcadas son las piezas que cambian, y abajo están el total, el consumo y el estado de cada una.
+
+## 8. Reglas que verifica el sistema
 
 | Qué se compara | Regla |
 | --- | --- |
@@ -72,3 +86,4 @@ El build se guarda en este navegador. Si cerrás la página y volvés desde el m
 | Cooler ↔ procesador | Socket soportado; advertencia si disipa menos de lo que consume el procesador. |
 | Fuente ↔ gabinete | Formato admitido (ATX o SFX). |
 | Fuente ↔ consumo | Error si no alcanza; advertencia si está por debajo de la recomendada (consumo × 1,4). |
+| Procesador ↔ placa de video | Advertencia de desbalance si sus gamas (1–5) difieren en 2 o más. No bloquea. |

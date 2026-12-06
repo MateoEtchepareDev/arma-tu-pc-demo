@@ -33,6 +33,8 @@ export interface Cpu extends Base {
     igpu: boolean;
     includesCooler: boolean;
     memory: string[];
+    /** Gaming performance tier 1–5, used to flag CPU/GPU imbalance */
+    tier: number;
   };
 }
 
@@ -56,7 +58,8 @@ export interface Ram extends Base {
 
 export interface Gpu extends Base {
   category: "gpu";
-  specs: { chip: string; vramGB: number; lengthMm: number; tdp: number };
+  /** tier: gaming performance tier 1–5, used to flag CPU/GPU imbalance */
+  specs: { chip: string; vramGB: number; lengthMm: number; tdp: number; tier: number };
 }
 
 export interface Storage extends Base {

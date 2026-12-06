@@ -37,7 +37,7 @@ export function specChips(p: Product, detailed = false): string[] {
     case "cpu": {
       const s = p.specs;
       out.push(s.socket, `${s.cores}C/${s.threads}T`, `${s.boostGHz} GHz`, `TDP ${s.tdp} W`);
-      if (detailed) out.push(`pico ${s.powerW} W`, `RAM ${s.memory.join("/")}`);
+      if (detailed) out.push(`pico ${s.powerW} W`, `RAM ${s.memory.join("/")}`, `gama ${s.tier}/5`);
       out.push(s.igpu ? "Video integrado" : "Sin video integrado", s.includesCooler && "Incluye cooler");
       if (detailed && !s.includesCooler) out.push("sin cooler de caja");
       break;
@@ -55,6 +55,7 @@ export function specChips(p: Product, detailed = false): string[] {
     case "gpu": {
       const s = p.specs;
       out.push(`${s.vramGB} GB`, `${s.lengthMm} mm`, `${s.tdp} W`);
+      if (detailed) out.push(`gama ${s.tier}/5`);
       break;
     }
     case "storage": {

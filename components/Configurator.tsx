@@ -16,15 +16,21 @@ import {
   sanitizeBuild,
   selectedFrom,
 } from "@/lib/compat";
+import { autoComplete } from "@/lib/autocomplete";
+import { STORE_WHATSAPP } from "@/lib/config";
+import { BUILD_PARAM, buildSummaryText, paramToIds, shareUrl, whatsappUrl } from "@/lib/share";
 import type { Build, Category, Product } from "@/lib/types";
 import Board from "./Board";
 import ChatPanel from "./ChatPanel";
 import PcView, { type SlotState } from "./PcView";
+import Planner from "./Planner";
 import ProductArt from "./ProductArt";
 import ProductList from "./ProductList";
+import QuotePrint from "./QuotePrint";
 import ThemeToggle from "./ThemeToggle";
 
 const STORAGE_KEY = "arma-tu-pc:build:v2";
+const BUDGET_KEY = "arma-tu-pc:budget";
 
 interface Props {
   products: Product[];
@@ -51,8 +57,10 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
   const [view, setView] = useState<"case" | "board">("case");
   const [chatOpen, setChatOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; kind: "error" | "ok" } | null>(null);
+  const [budget, setBudget] = useState<number | null>(null);
+  const [origin, setOrigin] = useState("");
+  const say = (text: string, kind: "error" | "ok" = "error") => setToast({ text, kind });
 
   useEffect(() => {
     if (!toast) return;
@@ -61,7 +69,19 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
   }, [toast]);
 
   useEffect(() => {
-    setBuild(sanitizeBuild(readStoredBuild(), byId).build);
+    const params = new URLSearchParams(window.location.search);
+    const shared = paramToIds(params.get(BUILD_PARAM));
+    if (shared.length) {
+      setBuild(sanitizeBuild(buildFromIds(shared, byId), byId).build);
+      params.delete(BUILD_PARAM);
+      const rest = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
+    } else {
+      setBuild(sanitizeBuild(readStoredBuild(), byId).build);
+    }
+    const storedBudget = Number(localStorage.getItem(BUDGET_KEY));
+    if (storedBudget > 0) setBudget(storedBudget);
+    setOrigin(window.location.origin);
     if (window.matchMedia("(min-width: 1280px)").matches) setChatOpen(true);
     setHydrated(true);
   }, []);
@@ -69,6 +89,12 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
   useEffect(() => {
     if (hydrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(build));
   }, [build, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (budget) localStorage.setItem(BUDGET_KEY, String(budget));
+    else localStorage.removeItem(BUDGET_KEY);
+  }, [budget, hydrated]);
 
   // Lock page scroll only while the chat covers the page (phones).
   // On tablets it is a side drawer and on desktop a docked column: the page must keep scrolling.
@@ -113,13 +139,12 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
   function addProduct(p: Product, advance = false): boolean {
     const reason = addBlockReason(p, selected);
     if (reason) {
-      setToast(`No se puede agregar ${p.name}: ${reason}`);
+      say(`No se puede agregar ${p.name}: ${reason}`);
       return false;
     }
     const cur = build[p.category] ?? [];
     const next: Build = { ...build, [p.category]: MULTI.has(p.category) ? [...cur, p.id] : [p.id] };
     setBuild(next);
-    setNotice(null);
     if (advance && !MULTI.has(p.category)) {
       const idx = CATEGORY_ORDER.indexOf(p.category);
       const after = [...CATEGORY_ORDER.slice(idx + 1), ...CATEGORY_ORDER.slice(0, idx)];
@@ -136,12 +161,10 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
       if (i >= 0) cur.splice(i, 1);
       return { ...b, [p.category]: cur };
     });
-    setNotice(null);
   }
 
   function removeAll(p: Product) {
     setBuild((b) => ({ ...b, [p.category]: (b[p.category] ?? []).filter((id) => id !== p.id) }));
-    setNotice(null);
   }
 
   function addFromChat(id: string) {
@@ -153,9 +176,39 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
   function applyBuild(ids: string[]) {
     const { build: clean, dropped } = sanitizeBuild(buildFromIds(ids, byId), byId);
     setBuild(clean);
-    setNotice(null);
-    if (dropped.length)
-      setToast(`No se cargó ${dropped.map((p) => p.name).join(", ")}: no entra en la configuración.`);
+    if (dropped.length) say(`No se cargó ${dropped.map((p) => p.name).join(", ")}: no entra en la configuración.`);
+    return clean;
+  }
+
+  function loadPreset(ids: string[], name: string) {
+    applyBuild(ids);
+    say(`Cargaste la base "${name}". Ajustala a tu gusto.`, "ok");
+  }
+
+  function completeBuild() {
+    const { build: next, added, failed } = autoComplete(build, products, byId, budget ?? undefined);
+    setBuild(next);
+    if (failed.length)
+      say(`No encontré opciones compatibles en stock para: ${failed.map((c) => categoryLabel(c).toLowerCase()).join(", ")}.`);
+    else if (added.length) say(`Agregamos ${added.length} ${added.length === 1 ? "componente" : "componentes"}. Revisalos en el resumen.`, "ok");
+  }
+
+  const link = origin ? shareUrl(origin, build) : "";
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      say("Link copiado. Quien lo abra ve esta misma configuración.", "ok");
+    } catch {
+      say("No se pudo copiar automáticamente. Copiá el link desde la barra del navegador.");
+    }
+  }
+
+  function printQuote() {
+    const prev = document.title;
+    document.title = `Cotizacion PC - ${storeName}`;
+    window.print();
+    document.title = prev;
   }
 
   const blockReason = (p: Product) => addBlockReason(p, selected);
@@ -210,6 +263,16 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
           </section>
 
           <div className="builder-grid">
+            <Planner
+              byId={byId}
+              total={total}
+              budget={budget}
+              onBudget={setBudget}
+              onPreset={loadPreset}
+              onComplete={completeBuild}
+              canComplete={missing.length > 0}
+            />
+
             <section className="stage" aria-label="Vista previa de tu PC">
               <div className="stage-head">
                 <p className="stage-title">Tu PC</p>
@@ -264,6 +327,8 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
                 category={active}
                 products={products}
                 selected={selected}
+                budget={budget}
+                total={total}
                 onAdd={(p) => addProduct(p, true)}
                 onRemoveOne={removeOne}
               />
@@ -329,24 +394,38 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
                 <strong>{formatPrice(total)}</strong>
               </div>
               <div className="summary-actions">
-                <button
-                  className="btn btn-primary"
-                  disabled={!ready}
-                  onClick={() =>
-                    setNotice(`En la integración real, esto suma los ${count} productos al carrito de la tienda.`)
-                  }
+                <a
+                  className="btn btn-primary btn-whatsapp"
+                  href={count ? whatsappUrl(buildSummaryText(selected, link), STORE_WHATSAPP) : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-disabled={!count}
+                  onClick={(e) => !count && e.preventDefault()}
                 >
-                  Agregar build al carrito
-                </button>
-                <button className="btn btn-ghost" onClick={() => setBuild({})} disabled={count === 0}>
-                  Vaciar
-                </button>
+                  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                    <path
+                      d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5Z"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinejoin="round"
+                    />
+                    <path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.6-2-1-1 .9a4.6 4.6 0 0 1-2.8-2.8l.9-1-1-2Z" fill="currentColor" />
+                  </svg>
+                  Consultar por WhatsApp
+                </a>
+                <div className="summary-secondary">
+                  <button className="btn btn-ghost" onClick={copyLink} disabled={!count}>
+                    Copiar link
+                  </button>
+                  <button className="btn btn-ghost" onClick={printQuote} disabled={!count}>
+                    Cotización PDF
+                  </button>
+                  <button className="btn btn-ghost" onClick={() => setBuild({})} disabled={count === 0}>
+                    Vaciar
+                  </button>
+                </div>
               </div>
-              {notice && (
-                <p className="notice" role="status">
-                  {notice}
-                </p>
-              )}
             </aside>
           </div>
         </main>
@@ -364,10 +443,12 @@ export default function Configurator({ products, updatedAt, aiEnabled, storeName
       </div>
 
       {toast && (
-        <p className="toast" role="alert">
-          {toast}
+        <p className="toast" data-kind={toast.kind} role={toast.kind === "error" ? "alert" : "status"}>
+          {toast.text}
         </p>
       )}
+
+      <QuotePrint selected={selected} storeName={storeName} link={link} />
 
       {/* Mobile: total always in reach */}
       <div className="mobile-bar">
