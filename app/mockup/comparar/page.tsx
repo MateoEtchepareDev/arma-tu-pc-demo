@@ -4,7 +4,7 @@ import { stock } from "@/lib/catalog";
 import { STORE_NAME } from "@/lib/config";
 import { DEMO_CONVERSATION } from "@/lib/demo-chat";
 
-export const metadata: Metadata = { title: "Comparar builds (maqueta) — Armá tu PC" };
+export const metadata: Metadata = { title: "Comparar configuraciones (maqueta), Armá tu PC" };
 
 /** UI mockup: compares the two builds the advisor proposes in the demo conversation. */
 export default function ComparePage() {

@@ -2,6 +2,8 @@
 
 PC builder demo for Argentine hardware retailers. Shoppers pick parts slot by slot, see the computer assemble inside a case drawn to real dimensions, get every incompatibility explained, and ask a built-in hardware expert that knows the store's stock.
 
+**Live demo:** <https://arma-tu-pc-demo.vercel.app> (comparison mockup: [/mockup/comparar](https://arma-tu-pc-demo.vercel.app/mockup/comparar))
+
 ![Desktop, light theme: build preview, parts and expert chat](docs/screenshots/desktop-light.png)
 
 | Mobile | Dark theme | Warnings and incompatible options |

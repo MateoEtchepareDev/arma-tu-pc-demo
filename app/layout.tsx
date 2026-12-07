@@ -6,7 +6,7 @@ const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex" });
 
 export const metadata: Metadata = {
-  title: "Armá tu PC · Configurador con asesor de hardware",
+  title: "Armá tu PC: configurador con asesor de hardware",
   description: "Demo de configurador de PC con chequeo de compatibilidad, stock en tiempo real y asesor de hardware con IA.",
 };
 
