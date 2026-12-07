@@ -171,7 +171,7 @@ export default function ProductList({ category, products, selected, budget, tota
                   {(blocked.length > 0 || warnings.length > 0) && (
                     <ul className="part-issues">
                       {(qty && !multi ? [] : blocked).map((t) => (
-                        <li key={t} data-level="error">
+                        <li key={t} data-level={qty ? "info" : "error"}>
                           {t}
                         </li>
                       ))}

@@ -462,34 +462,35 @@ export default function Configurator({
               </dl>
             </section>
 
-            <section className="parts">
-              <nav className="tabs" aria-label="Componentes">
-                {CATEGORIES.map(({ id, label }) => (
-                  <button
-                    key={id}
-                    className="tab"
-                    data-state={states[id]}
-                    aria-current={active === id ? "true" : undefined}
-                    onClick={() => setActive(id)}
-                  >
-                    <span className="tab-label">
-                      {label}
-                      {MULTI.has(id) && selected[id].length > 1 && (
-                        <b className="tab-count">×{selected[id].length}</b>
-                      )}
-                      <span className="sr-only">
-                        {states[id] === "error"
-                          ? " (incompatible)"
-                          : states[id] === "warn"
-                            ? " (revisar)"
-                            : states[id] === "filled"
-                              ? " (elegido)"
-                              : ""}
-                      </span>
+            <nav className="tabs" aria-label="Componentes">
+              {CATEGORIES.map(({ id, label }) => (
+                <button
+                  key={id}
+                  className="tab"
+                  data-state={states[id]}
+                  aria-current={active === id ? "true" : undefined}
+                  onClick={() => setActive(id)}
+                >
+                  <span className="tab-label">
+                    {label}
+                    {MULTI.has(id) && selected[id].length > 1 && (
+                      <b className="tab-count">×{selected[id].length}</b>
+                    )}
+                    <span className="sr-only">
+                      {states[id] === "error"
+                        ? " (incompatible)"
+                        : states[id] === "warn"
+                          ? " (revisar)"
+                          : states[id] === "filled"
+                            ? " (elegido)"
+                            : ""}
                     </span>
-                  </button>
-                ))}
-              </nav>
+                  </span>
+                </button>
+              ))}
+            </nav>
+
+            <section className="parts">
               <ProductList
                 category={active}
                 products={products}
