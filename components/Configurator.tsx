@@ -309,6 +309,7 @@ export default function Configurator({
     month: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "America/Argentina/Buenos_Aires",
   });
 
   const statusLine = errors.length

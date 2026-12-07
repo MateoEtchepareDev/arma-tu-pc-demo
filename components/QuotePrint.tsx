@@ -8,7 +8,7 @@ import type { Product, Selected } from "@/lib/types";
  */
 export default function QuotePrint({ selected, storeName, link }: { selected: Selected; storeName: string; link: string }) {
   const rows = CATEGORY_ORDER.flatMap((c) => grouped(selected[c] as Product[]).map((g) => ({ cat: c, ...g })));
-  const date = new Date().toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const date = new Date().toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" });
   return (
     <section className="quote" aria-hidden="true">
       <header className="quote-head">
