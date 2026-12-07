@@ -1,7 +1,7 @@
 "use client";
 
 import type { KeyboardEvent, ReactNode } from "react";
-import { categoryLabel } from "@/lib/catalog";
+import { categoryLabel, categoryInSentence } from "@/lib/catalog";
 import { moduleCount, one } from "@/lib/compat";
 import type { Category, Selected } from "@/lib/types";
 
@@ -53,7 +53,7 @@ export default function Board({ selected, states, active, onSelect }: Props) {
         onClick={() => onSelect(cat)}
         onKeyDown={onKey}
       >
-        <title>{p ? `${p.brand} ${p.name}` : `Elegir ${categoryLabel(cat).toLowerCase()}`}</title>
+        <title>{p ? `${p.brand} ${p.name}` : `Elegir ${categoryInSentence(cat)}`}</title>
         {children}
       </g>
     );

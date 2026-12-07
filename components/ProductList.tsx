@@ -67,7 +67,6 @@ export default function ProductList({ category, products, selected, budget, tota
     <section className="parts-list" aria-labelledby="parts-title">
       <div className="parts-toolbar">
         <div className="parts-heading">
-          <p className="eyebrow">{meta.code}</p>
           <h2 id="parts-title">{meta.label}</h2>
           {multi && <p className="parts-hint">{capacityHint(category, selected)}</p>}
         </div>
@@ -134,7 +133,7 @@ export default function ProductList({ category, products, selected, budget, tota
             <>
               <p>Ninguna opción en stock entra en tu build tal como está.</p>
               <button className="btn btn-ghost" onClick={() => setShowAll(true)}>
-                Ver todas y por qué no entran
+                Ver por qué no entran
               </button>
             </>
           )}

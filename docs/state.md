@@ -25,6 +25,10 @@
 - Tema claro / oscuro con preferencia del sistema, selector manual y sin parpadeo al cargar.
 - Mobile-first: columna única, pestañas deslizables, tarjetas compactas, barra inferior fija, chat a pantalla completa; panel lateral en tablet; tres columnas en escritorio.
 
+### Revisión de diseño (anti-AI-slop)
+- Pulido con las reglas de [hallmark](https://github.com/Nutlope/hallmark) (profundidad *polish*: mismo diseño, solo lo que marcan sus reglas): etiquetas en mayúsculas espaciadas pasadas a texto normal, códigos de serigrafía (CPU1, DIMM…) quitados de pestañas y resumen, colores sueltos llevados a tokens, anillos de foco con contraste ≥ 3:1 (también sobre el escenario oscuro), bordes de campos visibles, estados deshabilitados y presionados, barra superior sólida, sin transiciones de ancho/alto, panel del experto visible sin JavaScript. Su linter queda en 0 FAIL (estático y en navegador).
+- Textos revisados con [anti-ai-slop](https://github.com/misbahsy/anti-ai-slop): sin guiones largos ni separadores con punto medio, "¡Hola!", "memoria RAM" en minúscula correcta, sin aviso redundante al cargar una base.
+
 ### Asesor
 - Conversación de ejemplo con productos reales del stock.
 - Modo en vivo vía OpenRouter (stream), con stock y build auditado en el prompt.

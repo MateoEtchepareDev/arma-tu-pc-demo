@@ -102,6 +102,12 @@ const GPU_MAKER = { nvidia: "NVIDIA", amd: "AMD", intel: "Intel" } as const;
  * (NVIDIA / AMD / Intel), which is what shoppers choose by; everything else
  * by the product's brand.
  */
+/** Category name inside a sentence: first letter lowered, acronyms kept ("memoria RAM"). */
+export function categoryInSentence(c: Category): string {
+  const l = categoryLabel(c);
+  return l.charAt(0).toLowerCase() + l.slice(1);
+}
+
 export function filterBrand(p: Product): string {
   return p.category === "gpu" ? GPU_MAKER[gpuVendor(p.specs.chip)] : p.brand;
 }

@@ -4,9 +4,9 @@ PC builder demo for Argentine hardware retailers. Shoppers pick parts slot by sl
 
 ![Desktop, light theme: build preview, parts and expert chat](docs/screenshots/desktop-light.png)
 
-| Mobile | Dark theme | Conflicts |
+| Mobile | Dark theme | Warnings and incompatible options |
 | --- | --- | --- |
-| ![Mobile](docs/screenshots/mobile-light.png) | ![Mobile dark](docs/screenshots/mobile-dark.png) | ![Conflicts](docs/screenshots/conflicts.png) |
+| ![Mobile](docs/screenshots/mobile-light.png) | ![Mobile dark](docs/screenshots/mobile-dark.png) | ![A PSU under the recommended wattage, with incompatible options listed](docs/screenshots/conflicts.png) |
 
 **Highlights**: case side-view preview with parts to scale · compatibility and capacity engine (socket, DDR4/DDR5, form factor, GPU length, cooler/radiator, PSU, RAM slots, M.2 slots, SATA bays) · multiple RAM kits and drives · stock-aware · budget with rule-based "complete my build" and starter presets · CPU/GPU balance check · share by WhatsApp, link or printable quote · build comparison mockup (`/mockup/comparar`) · AI advisor via OpenRouter free models, with clickable product cards and one-click builds · mobile-first · light and dark themes · white-label.
 

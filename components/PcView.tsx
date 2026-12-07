@@ -1,7 +1,7 @@
 "use client";
 
 import type { KeyboardEvent, ReactNode } from "react";
-import { categoryLabel } from "@/lib/catalog";
+import { categoryLabel, categoryInSentence } from "@/lib/catalog";
 import { moduleCount, one } from "@/lib/compat";
 import type { Category, Selected } from "@/lib/types";
 import { boardAccent, gpuShort, gpuVendor, isRgb, psuRatingColor, ramSpreader, VENDOR } from "@/lib/visual";
@@ -79,7 +79,7 @@ export default function PcView({ selected, states, active, onSelect }: Props) {
         onClick={() => onSelect(cat)}
         onKeyDown={onKey}
       >
-        <title>{label ?? (items.length ? name : `Elegir ${categoryLabel(cat).toLowerCase()}`)}</title>
+        <title>{label ?? (items.length ? name : `Elegir ${categoryInSentence(cat)}`)}</title>
         {children}
       </g>
     );

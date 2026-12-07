@@ -10,7 +10,7 @@ interface Props {
   total: number;
   budget: number | null;
   onBudget: (n: number | null) => void;
-  onPreset: (ids: string[], name: string) => void;
+  onPreset: (ids: string[]) => void;
   onComplete: () => void;
   canComplete: boolean;
 }
@@ -40,7 +40,7 @@ export default function Planner({ byId, total, budget, onBudget, onPreset, onCom
           </span>
         </label>
         <div className="budget-meter" data-over={left < 0 || undefined} aria-hidden={!budget}>
-          <span style={{ width: `${pct}%` }} />
+          <span style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
         <p id="budget-status" className="budget-status" data-over={(budget && left < 0) || undefined}>
           {!budget
@@ -64,7 +64,7 @@ export default function Planner({ byId, total, budget, onBudget, onPreset, onCom
             const price = buildTotal(selectedFrom(buildFromIds(p.ids, byId), byId));
             return (
               <li key={p.id}>
-                <button className="preset" onClick={() => onPreset(p.ids, p.name)}>
+                <button className="preset" onClick={() => onPreset(p.ids)}>
                   <span className="preset-name">{p.name}</span>
                   <span className="preset-desc">{p.description}</span>
                   <span className="preset-price" data-over={(budget && price > budget) || undefined}>

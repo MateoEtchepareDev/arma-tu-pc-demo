@@ -6,6 +6,7 @@ import {
   categoryLabel,
   formatPrice,
   indexProducts,
+  categoryInSentence,
 } from "@/lib/catalog";
 import {
   addBlockReason,
@@ -224,10 +225,9 @@ export default function Configurator({
     return clean;
   }
 
-  function loadPreset(ids: string[], name: string) {
+  function loadPreset(ids: string[]) {
     applyBuild(ids);
     setQuickOpen(false);
-    say(`Cargaste la base "${name}". Ajustala a tu gusto.`, "ok");
   }
 
   function completeBuild() {
@@ -240,7 +240,7 @@ export default function Configurator({
     setQuickOpen(false);
     if (failed.length)
       say(
-        `No encontré opciones compatibles en stock para: ${failed.map((c) => categoryLabel(c).toLowerCase()).join(", ")}.`,
+        `No encontré opciones compatibles en stock para: ${failed.map((c) => categoryInSentence(c)).join(", ")}.`,
       );
     else if (added.length)
       say(
@@ -453,18 +453,18 @@ export default function Configurator({
               <dl className="readout">
                 <div>
                   <dt>Consumo estimado</dt>
-                  <dd>{power.draw ? `~${power.draw} W` : "—"}</dd>
+                  <dd>{power.draw ? `~${power.draw} W` : <span className="readout-empty">Falta CPU o placa</span>}</dd>
                 </div>
                 <div>
                   <dt>Fuente recomendada</dt>
-                  <dd>{power.recommended ? `${power.recommended} W` : "—"}</dd>
+                  <dd>{power.recommended ? `${power.recommended} W` : <span className="readout-empty">Según el consumo</span>}</dd>
                 </div>
               </dl>
             </section>
 
             <section className="parts">
               <nav className="tabs" aria-label="Componentes">
-                {CATEGORIES.map(({ id, label, code }) => (
+                {CATEGORIES.map(({ id, label }) => (
                   <button
                     key={id}
                     className="tab"
@@ -472,13 +472,21 @@ export default function Configurator({
                     aria-current={active === id ? "true" : undefined}
                     onClick={() => setActive(id)}
                   >
-                    <span className="tab-code">
-                      {code}
+                    <span className="tab-label">
+                      {label}
                       {MULTI.has(id) && selected[id].length > 1 && (
-                        <b>×{selected[id].length}</b>
+                        <b className="tab-count">×{selected[id].length}</b>
                       )}
+                      <span className="sr-only">
+                        {states[id] === "error"
+                          ? " (incompatible)"
+                          : states[id] === "warn"
+                            ? " (revisar)"
+                            : states[id] === "filled"
+                              ? " (elegido)"
+                              : ""}
+                      </span>
                     </span>
-                    <span className="tab-label">{label}</span>
                   </button>
                 ))}
               </nav>
@@ -500,7 +508,7 @@ export default function Configurator({
             >
               <h2 className="summary-title">Resumen</h2>
               <ul className="manifest">
-                {CATEGORIES.map(({ id, label, code }) => {
+                {CATEGORIES.map(({ id, label }) => {
                   const groups = grouped(selected[id] as Product[]);
                   if (!groups.length)
                     return (
@@ -518,7 +526,6 @@ export default function Configurator({
                             aria-hidden="true"
                           />
                           <span className="manifest-text">
-                            <span className="manifest-code">{code}</span>
                             <span className="manifest-name">{label}</span>
                           </span>
                           <span className="manifest-price">Elegir</span>
@@ -537,10 +544,10 @@ export default function Configurator({
                       >
                         <ProductArt p={p} className="manifest-thumb" />
                         <span className="manifest-text">
-                          <span className="manifest-code">
-                            {p.category === "storage" && p.specs.kind !== "NVMe"
-                              ? "SATA"
-                              : code}
+                          <span className="manifest-cat">
+                            {p.category === "storage"
+                              ? `${label} ${p.specs.kind === "NVMe" ? "M.2" : "SATA"}`
+                              : label}
                           </span>
                           <span className="manifest-name">
                             {qty > 1 && <b>{qty}× </b>}
@@ -585,7 +592,7 @@ export default function Configurator({
                   <li data-level="todo">
                     Falta elegir:{" "}
                     {missing
-                      .map((c) => categoryLabel(c).toLowerCase())
+                      .map((c) => categoryInSentence(c))
                       .join(", ")}
                   </li>
                 )}

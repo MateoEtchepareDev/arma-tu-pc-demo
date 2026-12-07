@@ -10,7 +10,7 @@ export const DEMO_CONVERSATION: ChatMessage[] = [
     role: "user",
     demo: true,
     content:
-      "Hola! Quiero armar una PC para jugar en 1440p (Cyberpunk, Warzone) y editar video de vez en cuando. Tengo unos $2.500.000.",
+      "¡Hola! Quiero armar una PC para jugar en 1440p (Cyberpunk, Warzone) y editar video de vez en cuando. Tengo unos $2.500.000.",
   },
   {
     role: "assistant",

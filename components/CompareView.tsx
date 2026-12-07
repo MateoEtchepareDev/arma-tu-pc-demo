@@ -38,7 +38,7 @@ export default function CompareView({ products, storeName, builds }: Props) {
       </header>
 
       <main className="compare">
-        <p className="mockup-flag">Maqueta de interfaz · datos del stock de ejemplo</p>
+        <p className="mockup-flag">Maqueta de interfaz con datos del stock de ejemplo</p>
         <h1 className="compare-title">Comparar configuraciones</h1>
         <p className="compare-lede">
           {b.name} cuesta <strong>{formatPrice(Math.abs(diff))}</strong> {diff >= 0 ? "más" : "menos"} que {a.name}. Las filas
@@ -76,7 +76,7 @@ export default function CompareView({ products, storeName, builds }: Props) {
                 {cells.map((g, i) => (
                   <div key={i} role="cell" className="compare-cell">
                     {g.length === 0 ? (
-                      <span className="compare-empty">—</span>
+                      <span className="compare-empty">Sin elegir</span>
                     ) : (
                       g.map(({ p, qty }) => (
                         <div key={p.id} className="compare-item">
@@ -105,7 +105,8 @@ export default function CompareView({ products, storeName, builds }: Props) {
             </span>
             {cols.map((c) => (
               <div key={c.name} role="cell" className="compare-cell compare-mono">
-                ~{c.power.draw} W · recomendada {c.power.recommended} W
+                <span>Consumo ~{c.power.draw} W</span>
+                <span>Fuente recomendada {c.power.recommended} W</span>
               </div>
             ))}
           </div>

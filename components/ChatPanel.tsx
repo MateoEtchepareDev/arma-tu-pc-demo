@@ -99,7 +99,7 @@ export default function ChatPanel({ open, onClose, aiEnabled, build, byId, onAdd
           </span>
           <div>
             <h2>Experto en hardware</h2>
-            <p>Conoce el stock y tu build en tiempo real</p>
+            <p>Ve el stock de la tienda y tu build</p>
           </div>
         </div>
         <div className="chat-actions">
